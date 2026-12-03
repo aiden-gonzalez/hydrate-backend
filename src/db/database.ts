@@ -35,9 +35,7 @@ export function getPgPool () : pg.Pool {
   }
 }
 
-// pg returns these as strings by default to avoid losing precision. Ours are all safe as numbers:
-// bigint (INT8) columns hold epoch millisecond timestamps, and count() returns INT8 too.
-// NUMERIC is what avg() returns, for average ratings.
+// Return bigint (timestamps, counts) and numeric (averages) values as numbers instead of strings
 pg.types.setTypeParser(pg.types.builtins.INT8, (value: string) => Number(value));
 pg.types.setTypeParser(pg.types.builtins.NUMERIC, (value: string) => parseFloat(value));
 
