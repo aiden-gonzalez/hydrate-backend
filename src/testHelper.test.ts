@@ -60,6 +60,10 @@ export function getToken (user: IUser) : string {
   return generateToken(user, constants.JWT_ACCESS_EXPIRATION);
 }
 
+export function sleep(ms : number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 export async function getUser (username = "username", email = "email@gmail.com") : Promise<IUser> {
   return {
     id: generateUserId(),

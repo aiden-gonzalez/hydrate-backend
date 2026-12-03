@@ -118,6 +118,47 @@
                             "type": "number"
                         },
                         "in": "query"
+                    },
+                    {
+                        "name": "bottle_filler",
+                        "description": "Filter fountains to those with (true) or without (false) a bottle filler. Excludes bathrooms.",
+                        "schema": {
+                            "type": "boolean"
+                        },
+                        "in": "query",
+                        "required": false
+                    },
+                    {
+                        "name": "gender",
+                        "description": "Filter bathrooms by gender. Excludes fountains.",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "male",
+                                "female",
+                                "all-gender"
+                            ]
+                        },
+                        "in": "query",
+                        "required": false
+                    },
+                    {
+                        "name": "baby_changer",
+                        "description": "Filter bathrooms to those with (true) or without (false) a baby changer. Excludes fountains.",
+                        "schema": {
+                            "type": "boolean"
+                        },
+                        "in": "query",
+                        "required": false
+                    },
+                    {
+                        "name": "sanitary_products",
+                        "description": "Filter bathrooms to those with (true) or without (false) sanitary products. Excludes fountains.",
+                        "schema": {
+                            "type": "boolean"
+                        },
+                        "in": "query",
+                        "required": false
                     }
                 ],
                 "responses": {
@@ -884,10 +925,18 @@
             },
             "put": {
                 "requestBody": {
+                    "description": "New info for the Fob. Must match the Fob's type (FountainInfo for fountains, BathroomInfo for bathrooms).",
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/Fob"
+                                "oneOf": [
+                                    {
+                                        "$ref": "#/components/schemas/FountainInfo"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/BathroomInfo"
+                                    }
+                                ]
                             }
                         }
                     },
@@ -954,6 +1003,62 @@
                 ],
                 "summary": "Delete a Fob (creator only)"
             }
+        },
+        "/api/fobs/{id}/name": {
+            "put": {
+                "requestBody": {
+                    "description": "New name for the Fob",
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/FobName"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Fob"
+                                }
+                            }
+                        },
+                        "description": "Fob successfully renamed"
+                    },
+                    "400": {
+                        "description": "Bad request"
+                    },
+                    "401": {
+                        "description": "Invalid auth"
+                    },
+                    "403": {
+                        "description": "Only the creator of a Fob may rename it"
+                    },
+                    "404": {
+                        "description": "Fob not found"
+                    }
+                },
+                "security": [
+                    {
+                        "Access_Token": []
+                    }
+                ],
+                "summary": "Rename a Fob (creator only)"
+            },
+            "parameters": [
+                {
+                    "name": "id",
+                    "description": "ID of the Fob",
+                    "schema": {
+                        "type": "string"
+                    },
+                    "in": "path",
+                    "required": true
+                }
+            ]
         },
         "/api/fobs/{id}/details": {
             "summary": "Retrieve detailed information about a Fob, including all pictures and ratings",
@@ -1560,6 +1665,7 @@
             },
             "FountainInfo": {
                 "description": "",
+                "additionalProperties": false,
                 "required": [
                     "bottle_filler"
                 ],
@@ -1576,6 +1682,7 @@
             },
             "BathroomInfo": {
                 "description": "",
+                "additionalProperties": false,
                 "required": [
                     "gender",
                     "sanitary_products",
@@ -1945,6 +2052,25 @@
                             "updated_at": 22
                         }
                     ]
+                }
+            },
+            "FobName": {
+                "description": "New name for a Fob",
+                "required": [
+                    "name"
+                ],
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "name": {
+                        "description": "Name of the Fob",
+                        "type": "string",
+                        "maxLength": 100,
+                        "pattern": "\\S"
+                    }
+                },
+                "example": {
+                    "name": "Library 2nd floor fountain"
                 }
             },
             "FobCreationDetails": {

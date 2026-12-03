@@ -32,6 +32,14 @@ fobsRouter.delete('/:id',
   fobsController.deleteFob // delete fob
 ); // Delete fob
 
+// fobs/:id/name
+fobsRouter.put('/:id/name',
+  authenticateRequest, // authenticate request
+  fobsController.attachFobToReq, // attach fob to request
+  fobsController.fobPermissionCheck, // only the creator may rename a fob
+  fobsController.renameFob // rename fob
+); // Rename fob
+
 // fobs/:id/details
 fobsRouter.get('/:id/details',
   authenticateRequest, // authenticate request

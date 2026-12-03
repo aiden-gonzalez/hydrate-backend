@@ -50,6 +50,14 @@ export interface paths {
           from_date?: number;
           /** @description Filter fountains to those created before or on this date.  Unix epoch milliseconds timestamp. */
           to_date?: number;
+          /** @description Filter fountains to those with (true) or without (false) a bottle filler. Excludes bathrooms. */
+          bottle_filler?: boolean;
+          /** @description Filter bathrooms by gender. Excludes fountains. */
+          gender?: "male" | "female" | "all-gender";
+          /** @description Filter bathrooms to those with (true) or without (false) a baby changer. Excludes fountains. */
+          baby_changer?: boolean;
+          /** @description Filter bathrooms to those with (true) or without (false) sanitary products. Excludes fountains. */
+          sanitary_products?: boolean;
         };
       };
       responses: {
@@ -652,9 +660,10 @@ export interface paths {
           id: string;
         };
       };
+      /** @description New info for the Fob. Must match the Fob's type (FountainInfo for fountains, BathroomInfo for bathrooms). */
       requestBody: {
         content: {
-          "application/json": components["schemas"]["Fob"];
+          "application/json": components["schemas"]["FountainInfo"] | components["schemas"]["BathroomInfo"];
         };
       };
       responses: {
@@ -696,6 +705,53 @@ export interface paths {
           content: never;
         };
         /** @description Only the creator of a Fob may delete it */
+        403: {
+          content: never;
+        };
+        /** @description Fob not found */
+        404: {
+          content: never;
+        };
+      };
+    };
+    parameters: {
+      path: {
+        /** @description ID of the Fob */
+        id: string;
+      };
+    };
+  };
+  "/api/fobs/{id}/name": {
+    /** Rename a Fob (creator only) */
+    put: {
+      parameters: {
+        path: {
+          /** @description ID of the Fob */
+          id: string;
+        };
+      };
+      /** @description New name for the Fob */
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["FobName"];
+        };
+      };
+      responses: {
+        /** @description Fob successfully renamed */
+        200: {
+          content: {
+            "application/json": components["schemas"]["Fob"];
+          };
+        };
+        /** @description Bad request */
+        400: {
+          content: never;
+        };
+        /** @description Invalid auth */
+        401: {
+          content: never;
+        };
+        /** @description Only the creator of a Fob may rename it */
         403: {
           content: never;
         };
@@ -1327,6 +1383,16 @@ export interface components {
       ratings: components["schemas"]["Rating"][];
       /** @description Pictures created by user */
       pictures: components["schemas"]["Picture"][];
+    };
+    /**
+     * @description New name for a Fob
+     * @example {
+     *   "name": "Library 2nd floor fountain"
+     * }
+     */
+    FobName: {
+      /** @description Name of the Fob */
+      name: string;
     };
     /**
      * @description Information necessary to create a Fob
