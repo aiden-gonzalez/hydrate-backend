@@ -8,7 +8,7 @@ import {
 } from "kysely";
 import {ILocation} from "../utils/types";
 import {IProfile} from "../profiles/types";
-import {IFobInfo, IRatingDetails} from "../fobs/types";
+import {IFobChangeDetails, IFobInfo, IRatingDetails} from "../fobs/types";
 
 export interface Database {
   auth: AuthTable
@@ -23,8 +23,9 @@ export interface Database {
   report: ReportTable
 }
 
-type DbCreatedAt = ColumnType<number, number, never>
-type DbUpdatedAt = ColumnType<number, number, number>
+// Optional on insert because the database defaults both to now
+type DbCreatedAt = ColumnType<number, number | undefined, never>
+type DbUpdatedAt = ColumnType<number, number | undefined, number>
 
 export interface AuthTable {
   user_id: string
@@ -83,7 +84,7 @@ export interface FobChangeTable {
   id: Generated<number>
   fob_id: string
   user_id: string
-  details: object
+  details: ColumnType<IFobChangeDetails, IFobChangeDetails, IFobChangeDetails>
   changed_at: DbCreatedAt
 }
 

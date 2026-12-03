@@ -728,6 +728,125 @@ describe("FOBS: CRUD of all kinds", () => {
     expect(res.message).to.deep.equal(createdFobs[0]);
   });
 
+  it ("records a change when a fob is created", async () => {
+    const user : IUser = await db.createUser(await getUser());
+
+    // Create fobs
+    const createdFobs = await createFobs(user);
+
+    // Should have recorded the creation
+    const changes = await db.getFobChanges(createdFobs[0].id);
+    expect(changes).to.have.length(1);
+    expect(changes[0].user_id).to.equal(user.id);
+    expect(changes[0].details).to.deep.equal({
+      action: "create",
+      name: createdFobs[0].name,
+      location: createdFobs[0].location,
+      info: createdFobs[0].info
+    });
+    expect(changes[0].changed_at).to.be.a("number");
+  });
+
+  it ("records a change when another user updates a fob's info", async () => {
+    const creator : IUser = await db.createUser(await getUser());
+    const editor : IUser = await db.createUser(await getUser("editor", "editor@example.com"));
+    const req = getAuthedReqMockForUser(editor);
+    const res = getResMock();
+
+    // Create fobs as the creator
+    const createdFobs = await createFobs(creator);
+
+    // Specify fountain updates in request
+    req.params = {
+      id: createdFobs[0].id
+    };
+    req.body = createdFobs[1].info;
+
+    // Update fountain as the editor
+    await simulateRouter(req, res, updateFobFuncs);
+    expect(res.sentStatus).to.equal(constants.HTTP_OK);
+
+    // Should have recorded the update against the editor
+    const changes = await db.getFobChanges(createdFobs[0].id);
+    expect(changes).to.have.length(2);
+    expect(changes[1].user_id).to.equal(editor.id);
+    expect(changes[1].details).to.deep.equal({
+      action: "update_info",
+      from: createdFobs[0].info,
+      to: createdFobs[1].info
+    });
+  });
+
+  it ("records a change when a fob is renamed", async () => {
+    const user : IUser = await db.createUser(await getUser());
+    const req = getAuthedReqMockForUser(user);
+    const res = getResMock();
+
+    // Create fobs
+    const createdFobs = await createFobs(user);
+
+    // Specify new name in request
+    req.params = {
+      id: createdFobs[0].id
+    };
+    req.body = {
+      name: "New name"
+    };
+
+    // Rename fob
+    await simulateRouter(req, res, renameFobFuncs);
+    expect(res.sentStatus).to.equal(constants.HTTP_OK);
+
+    // Should have recorded the rename
+    const changes = await db.getFobChanges(createdFobs[0].id);
+    expect(changes).to.have.length(2);
+    expect(changes[1].user_id).to.equal(user.id);
+    expect(changes[1].details).to.deep.equal({
+      action: "rename",
+      from: createdFobs[0].name,
+      to: "New name"
+    });
+  });
+
+  it ("doesn't record a change for edits that change nothing or are rejected", async () => {
+    const user : IUser = await db.createUser(await getUser());
+    const otherUser : IUser = await db.createUser(await getUser("other", "other@example.com"));
+
+    // Create fobs
+    const createdFobs = await createFobs(user);
+    const id = createdFobs[0].id;
+
+    // Rename to the same name, and update to the same info (keys in a different order don't count either)
+    const sameName = {req: getAuthedReqMockForUser(user), res: getResMock()};
+    sameName.req.params = {id};
+    sameName.req.body = {name: createdFobs[0].name};
+    await simulateRouter(sameName.req, sameName.res, renameFobFuncs);
+    expect(sameName.res.sentStatus).to.equal(constants.HTTP_OK);
+
+    const sameInfo = {req: getAuthedReqMockForUser(user), res: getResMock()};
+    sameInfo.req.params = {id: createdFobs[3].id};
+    sameInfo.req.body = {sanitary_products: false, baby_changer: true, gender: "female"};
+    await simulateRouter(sameInfo.req, sameInfo.res, updateFobFuncs);
+    expect(sameInfo.res.sentStatus).to.equal(constants.HTTP_OK);
+
+    // Rename by someone who isn't the creator, and update with info of the wrong type
+    const forbidden = {req: getAuthedReqMockForUser(otherUser), res: getResMock()};
+    forbidden.req.params = {id};
+    forbidden.req.body = {name: "New name"};
+    await simulateRouter(forbidden.req, forbidden.res, renameFobFuncs);
+    expect(forbidden.res.sentStatus).to.equal(constants.HTTP_FORBIDDEN);
+
+    const wrongType = {req: getAuthedReqMockForUser(user), res: getResMock()};
+    wrongType.req.params = {id};
+    wrongType.req.body = createdFobs[3].info;
+    await simulateRouter(wrongType.req, wrongType.res, updateFobFuncs);
+    expect(wrongType.res.sentStatus).to.equal(constants.HTTP_BAD_REQUEST);
+
+    // Only the creations should be recorded
+    expect((await db.getFobChanges(id)).map((change) => change.details.action)).to.deep.equal(["create"]);
+    expect((await db.getFobChanges(createdFobs[3].id)).map((change) => change.details.action)).to.deep.equal(["create"]);
+  });
+
   // TODO add picture tests
 
   it("can't create fountain rating without authentication", async () => {

@@ -1,5 +1,6 @@
 import {paths, components} from "../../schema";
 import * as constants from "../utils/constants";
+import {ILocation} from "../utils/types";
 
 export enum FobType {
   Fountain = "fountain",
@@ -23,7 +24,12 @@ export type IRatingWithDetails = components["schemas"]["RatingWithDetails"];
 export type IFobCreationDetails = components["schemas"]["FobCreationDetails"];
 export type IFobWithDetails = components["schemas"]["FobWithDetails"];
 export type IFobName = components["schemas"]["FobName"];
-export type IFobQueryParams =  paths["/api/fobs"]["get"]["parameters"]["query"];
+// Recorded in the fob_change table for each change to a fob
+export type IFobChangeDetails =
+  { action: "create", name: string, location: ILocation, info: IFobInfo } |
+  { action: "update_info", from: IFobInfo, to: IFobInfo } |
+  { action: "rename", from: string, to: string };
+export type IFobQueryParams = NonNullable<paths["/api/fobs"]["get"]["parameters"]["query"]>;
 
 export function isFountain(fob: IFob) {
   return fob.id.startsWith(constants.FOUNTAIN_ID_PREFIX);

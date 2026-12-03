@@ -59,6 +59,10 @@ export async function updateProfile(req, res) {
 
   return new Promise((resolve) => {
     db.updateUserProfileByUsername(username, profileUpdate).then((updatedUser) => {
+      // User could have been deleted since it was looked up
+      if (updatedUser === undefined) {
+        return resolve(res.status(HTTP_NOT_FOUND).send(HTTP_NOT_FOUND_MESSAGE));
+      }
       resolve(res.status(HTTP_OK).json(updatedUser.profile));
     }).catch((error) => {
       resolve(res.status(HTTP_INTERNAL_ERROR).send(error));

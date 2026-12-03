@@ -164,7 +164,7 @@ export async function updateFob(req, res) {
 
   // Update fob
   try {
-    const fob = await db.updateFob(req.fob.id, fobUpdate);
+    const fob = await db.updateFob(req.fob.id, fobUpdate, req.user.id);
     res.status(HTTP_OK).json(fob);
   } catch (error) {
     res.status(HTTP_INTERNAL_ERROR).send(error);
@@ -180,7 +180,7 @@ export async function renameFob(req, res) {
 
   // Rename fob
   try {
-    const fob = await db.renameFob(req.fob.id, name.trim());
+    const fob = await db.renameFob(req.fob.id, name.trim(), req.user.id);
     res.status(HTTP_OK).json(fob);
   } catch (error) {
     res.status(HTTP_INTERNAL_ERROR).send(error);
