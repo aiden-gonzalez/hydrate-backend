@@ -56,9 +56,9 @@ export function isFountainInfo(info: IFobInfo) : info is IFountainInfo {
 
 export function isBathroomInfo(info: IFobInfo) : info is IBathroomInfo {
   const bathroomInfo = info as IBathroomInfo;
-  return info != null && hasExactKeys(info, ["gender", "sanitary_products", "baby_changer"]) &&
+  return info != null && hasExactKeys(info, ["gender", "period_products", "baby_changer"]) &&
     ["male", "female", "all-gender"].includes(bathroomInfo.gender) &&
-    typeof bathroomInfo.sanitary_products === "boolean" &&
+    typeof bathroomInfo.period_products === "boolean" &&
     typeof bathroomInfo.baby_changer === "boolean";
 }
 
