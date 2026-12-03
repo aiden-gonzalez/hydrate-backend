@@ -125,5 +125,9 @@ export async function resetPassword(req, res) {
 
   // Get user and return auth response
   const user = await db.getUserById(tokenRecord.user_id);
+  if (!user) {
+    // Account was deleted after the token was looked up
+    return res.status(constants.HTTP_BAD_REQUEST).send({ message: "Invalid or expired password reset token." });
+  }
   return res.status(constants.HTTP_OK).send(getAuthSuccessResponse(user));
 }

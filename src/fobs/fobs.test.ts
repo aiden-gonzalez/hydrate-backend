@@ -581,7 +581,7 @@ describe("FOBS: CRUD of all kinds", () => {
 
     // Should have failed with bad request, and left the fountain alone
     expect(res.sentStatus).to.equal(constants.HTTP_BAD_REQUEST);
-    expect((await db.getFob(createdFobs[0].id)).info).to.deep.equal(createdFobs[0].info);
+    expect((await db.getFob(createdFobs[0].id))?.info).to.deep.equal(createdFobs[0].info);
   });
 
   it ("database rejects fobs whose info doesn't match their type", async () => {
@@ -652,7 +652,7 @@ describe("FOBS: CRUD of all kinds", () => {
 
     // Should have failed with forbidden, and kept the old name
     expect(res.sentStatus).to.equal(constants.HTTP_FORBIDDEN);
-    expect((await db.getFob(createdFobs[0].id)).name).to.equal(createdFobs[0].name);
+    expect((await db.getFob(createdFobs[0].id))?.name).to.equal(createdFobs[0].name);
   });
 
   it ("can't rename a fob that doesn't exist", async () => {

@@ -54,7 +54,7 @@ export function createFob(fob: NewFob) : Promise<Fob> {
   }));
 }
 
-export function getFob(id: string) : Promise<Fob> {
+export function getFob(id: string) : Promise<Fob | undefined> {
   return parseTimestampsPromise(db.selectFrom('fob_with_rating').where('id', '=', id).selectAll().executeTakeFirst());
 }
 
@@ -156,11 +156,11 @@ export function createRating(rating: NewRating) : Promise<Rating> {
   return parseTimestampsPromise(db.insertInto('rating').values(rating).returningAll().executeTakeFirstOrThrow());
 }
 
-export function getRating(id: string) : Promise<Rating> {
+export function getRating(id: string) : Promise<Rating | undefined> {
   return parseTimestampsPromise(db.selectFrom('rating').where('id', '=', id).selectAll().executeTakeFirst());
 }
 
-export function getRatingByFobAndUser(fobId: string, userId: string) : Promise<Rating> {
+export function getRatingByFobAndUser(fobId: string, userId: string) : Promise<Rating | undefined> {
   return parseTimestampsPromise(db.selectFrom('rating').where('fob_id', '=', fobId).where('user_id', '=', userId).selectAll().executeTakeFirst());
 }
 
@@ -200,7 +200,7 @@ export function getRatingsByUser(userId: string) : Promise<Rating[]> {
   return parseArrayTimestampsPromise(db.selectFrom('rating').where('user_id', '=', userId).selectAll().execute());
 }
 
-export function updateRating(id: string, updateWith: IRatingDetails) : Promise<Rating> {
+export function updateRating(id: string, updateWith: IRatingDetails) : Promise<Rating | undefined> {
   const update : RatingUpdate = {
     details: updateWith
   };
@@ -208,7 +208,7 @@ export function updateRating(id: string, updateWith: IRatingDetails) : Promise<R
 }
 
 // Strip private fields (email) from a user that is shown to other users
-export function toPublicUser(user: IUser) : IUser {
+export function toPublicUser(user: IUser | undefined) : IUser | undefined {
   if (user === undefined || user === null) {
     return user;
   }
@@ -222,7 +222,7 @@ export function createAuth(auth : NewAuth) : Promise<Auth> {
   return parseTimestampsPromise(db.insertInto('auth').values(auth).returningAll().executeTakeFirstOrThrow());
 }
 
-export function getAuthForUser(userId : string) : Promise<Auth> {
+export function getAuthForUser(userId : string) : Promise<Auth | undefined> {
   return parseTimestampsPromise(db.selectFrom('auth').where('user_id', '=', userId).selectAll().executeTakeFirst());
 }
 
@@ -244,15 +244,15 @@ export function createUser(user: NewUser) : Promise<User> {
   return parseTimestampsPromise(db.insertInto('user').values({...user, email: normalizeEmail(user.email)}).returningAll().executeTakeFirstOrThrow());
 }
 
-export function getUserById(id: string) : Promise<User> {
+export function getUserById(id: string) : Promise<User | undefined> {
   return parseTimestampsPromise(db.selectFrom('user').where('id', '=', id).selectAll().executeTakeFirst());
 }
 
-export function getUserByUsername(username: string) : Promise<User> {
+export function getUserByUsername(username: string) : Promise<User | undefined> {
   return parseTimestampsPromise(db.selectFrom('user').where('username', '=', username).selectAll().executeTakeFirst());
 }
 
-export function getUserByEmail(email: string) : Promise<User> {
+export function getUserByEmail(email: string) : Promise<User | undefined> {
   return parseTimestampsPromise(db.selectFrom('user').where('email', '=', normalizeEmail(email)).selectAll().executeTakeFirst());
 }
 
@@ -299,7 +299,7 @@ export function createPicture(picture: NewPicture) : Promise<Picture> {
   return parseTimestampsPromise(db.insertInto('picture').values(picture).returningAll().executeTakeFirstOrThrow());
 }
 
-export function getPictureById(id: string) : Promise<Picture> {
+export function getPictureById(id: string) : Promise<Picture | undefined> {
   return parseTimestampsPromise(db.selectFrom('picture').where('id', '=', id).selectAll().executeTakeFirst());
 }
 
@@ -311,11 +311,11 @@ export function getPicturesByUser(userId: string) : Promise<Picture[]> {
   return parseArrayTimestampsPromise(db.selectFrom('picture').where('user_id', '=', userId).selectAll().execute());
 }
 
-export function updatePictureStatus(id: string, pending: boolean) : Promise<Picture> {
+export function updatePictureStatus(id: string, pending: boolean) : Promise<Picture | undefined> {
   return parseTimestampsPromise(db.updateTable('picture').set({pending: pending}).where('id', '=', id).returningAll().executeTakeFirst());
 }
 
-export function setPictureHidden(id: string, hidden: boolean) : Promise<Picture> {
+export function setPictureHidden(id: string, hidden: boolean) : Promise<Picture | undefined> {
   return parseTimestampsPromise(db.updateTable('picture').set({hidden: hidden}).where('id', '=', id).returningAll().executeTakeFirst());
 }
 
@@ -337,7 +337,7 @@ export function invalidatePasswordResetTokensForUser(userId: string): Promise<Pa
   return db.updateTable('password_reset_token').set({ used: true }).where('user_id', '=', userId).where('used', '=', false).returningAll().execute();
 }
 
-export function getPasswordResetToken(token: string): Promise<PasswordResetToken> {
+export function getPasswordResetToken(token: string) : Promise<PasswordResetToken | undefined> {
   return parseTimestampsPromise(db.selectFrom('password_reset_token').where('token', '=', token).selectAll().executeTakeFirst());
 }
 
@@ -369,29 +369,21 @@ export function resolveReportsForContent(contentType: string, contentId: string)
     .returningAll().execute();
 }
 
-function parseTimestampsPromise(item : Promise<any>) : Promise<any> {
-  return new Promise((resolve, reject) => {
-    item.then((result) => {
-      resolve(parseTimestamps(result));
-    }).catch((error) => reject(error));
-  });
+function parseTimestampsPromise<T>(item : Promise<T>) : Promise<T> {
+  return item.then(parseTimestamps);
 }
 
-function parseArrayTimestampsPromise(itemArray: Promise<any[]>) : Promise<any[]> {
-  return new Promise((resolve, reject) => {
-    itemArray.then((result) => {
-      resolve(result.map(parseTimestamps));
-    }).catch((error) => reject(error));
-  });
+function parseArrayTimestampsPromise<T>(itemArray: Promise<T[]>) : Promise<T[]> {
+  return itemArray.then((result) => result.map(parseTimestamps));
 }
 
-function parseTimestamps(item: any) : any {
-  if (item !== undefined
-    && item !== null
-    && item.hasOwnProperty('created_at')
-    && item.hasOwnProperty('updated_at')) {
-    item.created_at = parseInt(item.created_at);
-    item.updated_at = parseInt(item.updated_at);
+function parseTimestamps<T>(item: T) : T {
+  if (item !== undefined && item !== null && typeof item === "object"
+    && Object.prototype.hasOwnProperty.call(item, 'created_at')
+    && Object.prototype.hasOwnProperty.call(item, 'updated_at')) {
+    const row = item as unknown as {created_at: string | number, updated_at: string | number};
+    row.created_at = parseInt(String(row.created_at));
+    row.updated_at = parseInt(String(row.updated_at));
   }
   return item;
 }

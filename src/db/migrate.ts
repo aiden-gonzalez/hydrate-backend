@@ -4,6 +4,7 @@ import {
   Migrator,
   FileMigrationProvider,
   NO_MIGRATIONS,
+  NoMigrations,
   sql
 } from 'kysely'
 import {getDb} from "./database";
@@ -17,7 +18,7 @@ export async function migrateToNothing() {
   await migrateTo(NO_MIGRATIONS);
 }
 
-async function migrateTo(migration_name : any = null) {
+async function migrateTo(migration_name : string | NoMigrations | null = null) {
   // We want a separate db pool for migration
   const migrationDb = getDb();
 

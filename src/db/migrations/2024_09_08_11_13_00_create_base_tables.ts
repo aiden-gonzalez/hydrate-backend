@@ -2,7 +2,7 @@ import {Kysely, sql} from 'kysely';
 const epochType = 'bigint';
 const epochSql = sql`(EXTRACT(EPOCH FROM NOW())::double precision*1000)::bigint`;
 
-export async function up(db: Kysely<any>): Promise<void> {
+export async function up(db: Kysely<unknown>): Promise<void> {
   await db.schema
     .createTable('user')
     .addColumn('id', 'text', col => col.primaryKey())
@@ -88,7 +88,7 @@ export async function up(db: Kysely<any>): Promise<void> {
     .execute();
 }
 
-export async function down(db: Kysely<any>): Promise<void> {
+export async function down(db: Kysely<unknown>): Promise<void> {
   await db.schema.dropView('fob_with_rating').execute();
   await db.schema.dropTable('picture').execute();
   await db.schema.dropTable('rating').execute();

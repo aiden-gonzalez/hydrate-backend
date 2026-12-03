@@ -19,8 +19,18 @@ module.exports = {
   ],
   "rules": {
     "indent": ["error", 2],
-    "no-empty-function": "warn",
-    "@typescript-eslint/no-empty-function": "warn",
+    // The typescript-eslint version replaces the base rule. Empty arrow functions are allowed as no-op callbacks.
+    "no-empty-function": "off",
+    "@typescript-eslint/no-empty-function": ["warn", {"allow": ["arrowFunctions"]}],
     "no-prototype-builtins": "warn"
-  }
+  },
+  "overrides": [
+    {
+      // Tests stand in for untyped express req/res objects and read arbitrary fields off responses
+      "files": ["*.test.ts"],
+      "rules": {
+        "@typescript-eslint/no-explicit-any": "off"
+      }
+    }
+  ]
 }

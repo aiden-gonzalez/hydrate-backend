@@ -59,7 +59,7 @@ describe("API: end to end requests through the express app", () => {
 
     expect(res.status).to.equal(constants.HTTP_FORBIDDEN);
     const unchanged = await db.getRating(rating.id);
-    expect(unchanged.details).to.deep.equal(rating.details);
+    expect(unchanged?.details).to.deep.equal(rating.details);
   });
 
   it("lets a user update their own rating", async () => {
@@ -267,7 +267,7 @@ describe("API: end to end requests through the express app", () => {
           .set(constants.HTTP_AUTHORIZATION_HEADER, tokenFor(reporter))
           .send({content_type: "picture", content_id: picture.id, reason: "inappropriate"})
           .expect(constants.HTTP_CREATED);
-        expect((await db.getPictureById(picture.id)).hidden).to.equal(i === constants.REPORT_HIDE_PICTURE_THRESHOLD - 1);
+        expect((await db.getPictureById(picture.id))?.hidden).to.equal(i === constants.REPORT_HIDE_PICTURE_THRESHOLD - 1);
       }
 
       const viewer = await createUser("viewer", "viewer@example.com");
@@ -366,7 +366,7 @@ describe("API: end to end requests through the express app", () => {
 
     it("treats emails case-insensitively", async () => {
       expect((await signup("casey", "Casey@Example.com", "password123")).status).to.equal(constants.HTTP_OK);
-      expect((await db.getUserByUsername("casey")).email).to.equal("casey@example.com");
+      expect((await db.getUserByUsername("casey"))?.email).to.equal("casey@example.com");
 
       const login = await request(app).post("/api/auth/")
         .send({user_credentials: {email: "CASEY@example.COM", password: "password123"}});

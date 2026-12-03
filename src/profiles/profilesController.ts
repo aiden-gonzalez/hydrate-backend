@@ -17,7 +17,7 @@ import {
 
 export async function getUserByUsernameMiddleware(req, res, next) {
   const username = req.params.username;
-  const user : IUser = await db.getUserByUsername(username);
+  const user = await db.getUserByUsername(username);
   if (user == null) {
     return res.status(HTTP_NOT_FOUND).send(HTTP_NOT_FOUND_MESSAGE);
   }

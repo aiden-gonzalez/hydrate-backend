@@ -25,8 +25,8 @@ describe("SIGNUP: registering a new user", () => {
     expect(res.sentStatus).to.equal(constants.HTTP_OK);
     const newUser = await db.getUserByUsername(signupRequest.username);
     expect(newUser).to.not.equal(null);
-    expect(newUser.username).to.equal(signupRequest.username);
-    expect(newUser.email).to.equal(signupRequest.user_credentials.email);
+    expect(newUser?.username).to.equal(signupRequest.username);
+    expect(newUser?.email).to.equal(signupRequest.user_credentials.email);
   });
 
   it("fails to register an existing user", async () => {
