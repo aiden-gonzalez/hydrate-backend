@@ -62,7 +62,7 @@ describe("FOBS: CRUD of all kinds", () => {
 
   // TODO add more unhappy paths? Malformed data, bad responses?
 
-  async function createFobs(user = null) {
+  async function createFobs(user? : IUser) {
     // Create user if necessary
     if (user == null) {
       user = await db.createUser(await getUser());
@@ -160,7 +160,7 @@ describe("FOBS: CRUD of all kinds", () => {
     return [createdFobOne, createdFobTwo, createdFobThree, createdFobFour, createdFobFive, createdFobSix];
   }
 
-  async function createRatings (user : IUser = null, fob : Fob = null) {
+  async function createRatings (user? : IUser, fob? : Fob) {
     // First create user if necessary
     if (user == null) {
       user = await db.createUser(await getUser());
@@ -210,7 +210,7 @@ describe("FOBS: CRUD of all kinds", () => {
     return [createdFobRatingOne, createdFobRatingTwo, createdFobRatingThree];
   }
 
-  async function createBathroomRatings (user : IUser = null, bathroom : Fob = null) {
+  async function createBathroomRatings (user? : IUser, bathroom? : Fob) {
     // First create user if necessary
     if (user == null) {
       user = await db.createUser(await getUser());
@@ -581,7 +581,7 @@ describe("FOBS: CRUD of all kinds", () => {
 
     // Should have failed with bad request, and left the fountain alone
     expect(res.sentStatus).to.equal(constants.HTTP_BAD_REQUEST);
-    expect((await db.getFob(createdFobs[0].id)).info).to.deep.equal(createdFobs[0].info);
+    expect((await db.getFob(createdFobs[0].id))?.info).to.deep.equal(createdFobs[0].info);
   });
 
   it ("database rejects fobs whose info doesn't match their type", async () => {
@@ -598,7 +598,7 @@ describe("FOBS: CRUD of all kinds", () => {
     ];
 
     for (const badFob of badFobs) {
-      let error = null;
+      let error : Error | null = null;
       try {
         await db.createFob(badFob);
       } catch (e) {
@@ -652,7 +652,7 @@ describe("FOBS: CRUD of all kinds", () => {
 
     // Should have failed with forbidden, and kept the old name
     expect(res.sentStatus).to.equal(constants.HTTP_FORBIDDEN);
-    expect((await db.getFob(createdFobs[0].id)).name).to.equal(createdFobs[0].name);
+    expect((await db.getFob(createdFobs[0].id))?.name).to.equal(createdFobs[0].name);
   });
 
   it ("can't rename a fob that doesn't exist", async () => {

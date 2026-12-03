@@ -8,7 +8,7 @@ import {Kysely, sql} from 'kysely';
 // NOT VALID so that any bad rows already in production don't block the deploy; it is still
 // enforced on every insert and update. Once existing rows are checked/fixed, run:
 //   ALTER TABLE fob VALIDATE CONSTRAINT fob_info_matches_type;
-export async function up(db: Kysely<any>): Promise<void> {
+export async function up(db: Kysely<unknown>): Promise<void> {
   await sql`
     ALTER TABLE fob ADD CONSTRAINT fob_info_matches_type CHECK (
       CASE
@@ -27,6 +27,6 @@ export async function up(db: Kysely<any>): Promise<void> {
   `.execute(db);
 }
 
-export async function down(db: Kysely<any>): Promise<void> {
+export async function down(db: Kysely<unknown>): Promise<void> {
   await sql`ALTER TABLE fob DROP CONSTRAINT fob_info_matches_type`.execute(db);
 }

@@ -1,11 +1,19 @@
-export async function exponentialBackoff(fn, options = {}) {
+interface BackoffOptions {
+  timeout?: number,
+  initialDelay?: number,
+  shouldRetry?: (error) => boolean,
+  tryMessage?: string,
+  retryMessage?: string
+}
+
+export async function exponentialBackoff(fn, options : BackoffOptions = {}) {
   const {
     timeout = 10000, // 10 second timeout
     initialDelay = 200,
-    shouldRetry = (error) => true,
+    shouldRetry = () => true,
     tryMessage = "Exponential Backoff: running function...",
     retryMessage = "Exponential Backoff: failed"
-  } : any = options;
+  } = options;
 
   let delay = initialDelay;
   const expiration = Date.now() + timeout;

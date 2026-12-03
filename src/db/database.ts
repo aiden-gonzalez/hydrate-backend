@@ -35,8 +35,9 @@ export function getPgPool () : pg.Pool {
   }
 }
 
-// This is supposed to fix updated_at and created_at coming out as strings but it doesn't
-pg.types.setTypeParser(pg.types.builtins.NUMERIC, (value: any) => parseFloat(value));
+// Return bigint (timestamps, counts) and numeric (averages) values as numbers instead of strings
+pg.types.setTypeParser(pg.types.builtins.INT8, (value: string) => Number(value));
+pg.types.setTypeParser(pg.types.builtins.NUMERIC, (value: string) => parseFloat(value));
 
 export function getDb() : Kysely<Database> {
   return new Kysely<Database>({

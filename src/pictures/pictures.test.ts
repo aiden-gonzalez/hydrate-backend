@@ -17,6 +17,7 @@ import * as db from "../db/queries";
 import {expect} from "chai";
 import {generateBathroomId, generateFountainId, generateUserId} from "../utils/generate";
 import {NewFob} from "../db/types";
+import {IUser} from "../utils/types";
 import * as testUtil from '../testHelper.test';
 
 describe("PICTURES: getting and deleting pictures", () => {
@@ -24,7 +25,7 @@ describe("PICTURES: getting and deleting pictures", () => {
   const updatePictureFuncs = [authenticateRequest, attachPictureToReq, updatePictureStatus];
   const deletePictureFuncs = [authenticateRequest, attachPictureToReq, deletePicture];
 
-  async function createFobs(user = null) {
+  async function createFobs(user? : IUser) {
     // Create user if necessary
     if (user == null) {
       user = await db.createUser(await getUser());

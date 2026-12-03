@@ -138,7 +138,7 @@ export interface PictureTable {
   fob_id: string
   user_id: string
   url: string
-  pending: boolean
+  pending: Generated<boolean>
   hidden: Generated<boolean>
   created_at: DbCreatedAt
   updated_at: DbUpdatedAt
