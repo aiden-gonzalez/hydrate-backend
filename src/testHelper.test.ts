@@ -114,7 +114,7 @@ export function getFountain (user_id = generateUserId(), name = "fountain name",
   } as IFob;
 }
 
-export function getBathroom (user_id = generateUserId(), name = "bathroom name", gender = "male", baby_changer = false, sanitary_products = false, location : ILocation = getLocation()) : IFob {
+export function getBathroom (user_id = generateUserId(), name = "bathroom name", gender = "male", baby_changer = false, period_products = false, location : ILocation = getLocation()) : IFob {
   return {
     id: generateBathroomId(),
     user_id: user_id,
@@ -123,7 +123,7 @@ export function getBathroom (user_id = generateUserId(), name = "bathroom name",
     info: {
       gender: gender,
       baby_changer: baby_changer,
-      sanitary_products: sanitary_products
+      period_products: period_products
     } as IBathroomInfo
   } as IFob;
 }

@@ -126,7 +126,7 @@ describe("FOBS: CRUD of all kinds", () => {
       info: {
         gender: "female",
         baby_changer: true,
-        sanitary_products: false
+        period_products: false
       }
     };
     const bathroomTwo : NewFob = {
@@ -140,7 +140,7 @@ describe("FOBS: CRUD of all kinds", () => {
       info: {
         gender: "male",
         baby_changer: true,
-        sanitary_products: false
+        period_products: false
       }
     };
     const bathroomThree : NewFob = {
@@ -154,7 +154,7 @@ describe("FOBS: CRUD of all kinds", () => {
       info: {
         gender: "female",
         baby_changer: false,
-        sanitary_products: true
+        period_products: true
       }
     };
 
@@ -833,7 +833,7 @@ describe("FOBS: CRUD of all kinds", () => {
 
     const sameInfo = {req: getAuthedReqMockForUser(user), res: getResMock()};
     sameInfo.req.params = {id: createdFobs[3].id};
-    sameInfo.req.body = {sanitary_products: false, baby_changer: true, gender: "female"};
+    sameInfo.req.body = {period_products: false, baby_changer: true, gender: "female"};
     await simulateRouter(sameInfo.req, sameInfo.res, updateFobFuncs);
     expect(sameInfo.res.sentStatus).to.equal(constants.HTTP_OK);
 

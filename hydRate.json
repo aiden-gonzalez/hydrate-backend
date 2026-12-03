@@ -152,8 +152,8 @@
                         "required": false
                     },
                     {
-                        "name": "sanitary_products",
-                        "description": "Filter bathrooms to those with (true) or without (false) sanitary products. Excludes fountains.",
+                        "name": "period_products",
+                        "description": "Filter bathrooms to those with (true) or without (false) period products. Excludes fountains.",
                         "schema": {
                             "type": "boolean"
                         },
@@ -1727,7 +1727,7 @@
                 "additionalProperties": false,
                 "required": [
                     "gender",
-                    "sanitary_products",
+                    "period_products",
                     "baby_changer"
                 ],
                 "type": "object",
@@ -1737,8 +1737,8 @@
                         "pattern": "^((male)|(female)|(all-gender))$",
                         "type": "string"
                     },
-                    "sanitary_products": {
-                        "description": "Whether or not bathroom has sanitary products available (such as tampons and pads)",
+                    "period_products": {
+                        "description": "Whether or not the bathroom has period products available (such as tampons and pads)",
                         "type": "boolean"
                     },
                     "baby_changer": {
@@ -1748,7 +1748,7 @@
                 },
                 "example": {
                     "gender": "some text",
-                    "sanitary_products": true,
+                    "period_products": true,
                     "baby_changer": true
                 }
             },
