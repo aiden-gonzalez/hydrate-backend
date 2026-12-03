@@ -343,9 +343,14 @@ export function createPasswordResetToken(input: Omit<NewPasswordResetToken, 'use
   return db.insertInto('password_reset_token').values(token).returningAll().executeTakeFirstOrThrow();
 }
 
-// Mark all of a user's outstanding reset codes as used (e.g. when a new one is issued)
-export function invalidatePasswordResetTokensForUser(userId: string): Promise<PasswordResetToken[]> {
-  return db.updateTable('password_reset_token').set({ used: true }).where('user_id', '=', userId).where('used', '=', false).returningAll().execute();
+// Delete all of a user's reset codes (e.g. when a new one is issued, or one is used)
+export function deletePasswordResetTokensForUser(userId: string): Promise<PasswordResetToken[]> {
+  return db.deleteFrom('password_reset_token').where('user_id', '=', userId).returningAll().execute();
+}
+
+// Codes are short lived, so expired ones are only taking up space
+export function deleteExpiredPasswordResetTokens(): Promise<PasswordResetToken[]> {
+  return db.deleteFrom('password_reset_token').where('expires_at', '<', Date.now()).returningAll().execute();
 }
 
 export function getPasswordResetToken(token: string) : Promise<PasswordResetToken | undefined> {

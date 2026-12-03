@@ -344,11 +344,12 @@ describe("API: end to end requests through the express app", () => {
       expect((await login("forgetful@example.com", "brandnewpass")).status).to.equal(constants.HTTP_OK);
       expect((await login("forgetful@example.com", "password123")).status).to.equal(constants.HTTP_UNAUTHORIZED);
 
-      // Codes only work once
+      // Codes only work once, and are deleted once used
       const reused = await request(app)
         .post("/api/auth/password-reset/reset")
         .send({token: "ABCD2345", new_password: "anotherpass", confirm_password: "anotherpass"});
       expect(reused.status).to.equal(constants.HTTP_BAD_REQUEST);
+      expect(await db.getPasswordResetToken(hashPasswordResetCode("ABCD2345"))).to.equal(undefined);
     });
 
     it("invalidates older codes when a new one is requested", async () => {
@@ -369,6 +370,30 @@ describe("API: end to end requests through the express app", () => {
         .post("/api/auth/password-reset/reset")
         .send({token: "OLDC0DE2", new_password: "brandnewpass", confirm_password: "brandnewpass"});
       expect(res.status).to.equal(constants.HTTP_BAD_REQUEST);
+      expect(await db.getPasswordResetToken(hashPasswordResetCode("OLDC0DE2"))).to.equal(undefined);
+    });
+
+    it("deletes everyone's expired codes when a code is requested", async () => {
+      const user = await createUser("forgetful", "forgetful@example.com");
+      const other = await createUser("other", "other@example.com");
+      await db.createPasswordResetToken({
+        user_id: other.id,
+        token: hashPasswordResetCode("EXP1RED2"),
+        expires_at: Date.now() - 1000
+      });
+      await db.createPasswordResetToken({
+        user_id: other.id,
+        token: hashPasswordResetCode("STILLOK2"),
+        expires_at: Date.now() + constants.PASSWORD_RESET_EXPIRATION
+      });
+
+      await request(app)
+        .post("/api/auth/password-reset/request")
+        .send({email: user.email})
+        .expect(constants.HTTP_OK);
+
+      expect(await db.getPasswordResetToken(hashPasswordResetCode("EXP1RED2"))).to.equal(undefined);
+      expect(await db.getPasswordResetToken(hashPasswordResetCode("STILLOK2"))).to.not.equal(undefined);
     });
 
     it("rejects expired codes", async () => {

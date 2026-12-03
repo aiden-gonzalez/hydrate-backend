@@ -76,11 +76,14 @@ export async function requestPasswordReset(req, res) {
   const resetRequest: IPasswordResetRequest = req.body;
 
   try {
+    // Clean up codes nobody used
+    await db.deleteExpiredPasswordResetTokens();
+
     // Check if user exists
     const user = await db.getUserByEmail(resetRequest.email);
     if (user) {
       // Only the newest code is valid
-      await db.invalidatePasswordResetTokensForUser(user.id);
+      await db.deletePasswordResetTokensForUser(user.id);
 
       const code = generatePasswordResetCode();
       await db.createPasswordResetToken({
@@ -120,8 +123,8 @@ export async function resetPassword(req, res) {
   // Update password
   await db.updateAuthForUser(tokenRecord.user_id, resetRequest.new_password);
 
-  // Invalidate token (and any others for this user)
-  await db.invalidatePasswordResetTokensForUser(tokenRecord.user_id);
+  // Code is used up (along with any others for this user)
+  await db.deletePasswordResetTokensForUser(tokenRecord.user_id);
 
   // Get user and return auth response
   const user = await db.getUserById(tokenRecord.user_id);
