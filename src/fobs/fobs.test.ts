@@ -62,7 +62,7 @@ describe("FOBS: CRUD of all kinds", () => {
 
   // TODO add more unhappy paths? Malformed data, bad responses?
 
-  async function createFobs(user = null) {
+  async function createFobs(user? : IUser) {
     // Create user if necessary
     if (user == null) {
       user = await db.createUser(await getUser());
@@ -160,7 +160,7 @@ describe("FOBS: CRUD of all kinds", () => {
     return [createdFobOne, createdFobTwo, createdFobThree, createdFobFour, createdFobFive, createdFobSix];
   }
 
-  async function createRatings (user : IUser = null, fob : Fob = null) {
+  async function createRatings (user? : IUser, fob? : Fob) {
     // First create user if necessary
     if (user == null) {
       user = await db.createUser(await getUser());
@@ -210,7 +210,7 @@ describe("FOBS: CRUD of all kinds", () => {
     return [createdFobRatingOne, createdFobRatingTwo, createdFobRatingThree];
   }
 
-  async function createBathroomRatings (user : IUser = null, bathroom : Fob = null) {
+  async function createBathroomRatings (user? : IUser, bathroom? : Fob) {
     // First create user if necessary
     if (user == null) {
       user = await db.createUser(await getUser());
@@ -598,7 +598,7 @@ describe("FOBS: CRUD of all kinds", () => {
     ];
 
     for (const badFob of badFobs) {
-      let error = null;
+      let error : Error | null = null;
       try {
         await db.createFob(badFob);
       } catch (e) {

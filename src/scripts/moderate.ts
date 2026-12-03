@@ -36,20 +36,30 @@ async function list() {
   }
 }
 
+// Exits through the catch below, which prints the error and sets a failing exit code
+function requireArg(arg: string | undefined) : string {
+  if (!arg) {
+    throw new Error(`Missing argument\n\n${usage}`);
+  }
+  return arg;
+}
+
 async function run(command: string, arg1?: string, arg2?: string) {
   switch (command) {
   case "list":
     return list();
   case "dismiss":
-    await db.resolveReportsForContent(arg1, arg2);
+    await db.resolveReportsForContent(requireArg(arg1), requireArg(arg2));
     return console.log(`Dismissed reports for ${arg1} ${arg2}`);
   case "hide-picture":
-  case "unhide-picture":
-    await db.setPictureHidden(arg1, command === "hide-picture");
-    await db.resolveReportsForContent("picture", arg1);
-    return console.log(`${command === "hide-picture" ? "Hid" : "Un-hid"} picture ${arg1}`);
+  case "unhide-picture": {
+    const pictureId = requireArg(arg1);
+    await db.setPictureHidden(pictureId, command === "hide-picture");
+    await db.resolveReportsForContent("picture", pictureId);
+    return console.log(`${command === "hide-picture" ? "Hid" : "Un-hid"} picture ${pictureId}`);
+  }
   case "delete-picture": {
-    const picture = await db.getPictureById(arg1);
+    const picture = await db.getPictureById(requireArg(arg1));
     if (!picture) return console.log("Picture not found");
     await deletePictureObjects([picture]);
     await db.deletePicture(picture.id);
@@ -57,7 +67,7 @@ async function run(command: string, arg1?: string, arg2?: string) {
     return console.log(`Deleted picture ${picture.id}`);
   }
   case "delete-fob": {
-    const fob = await db.getFob(arg1);
+    const fob = await db.getFob(requireArg(arg1));
     if (!fob) return console.log("Fob not found");
     await deletePictureObjects(await db.getPicturesForFob(fob.id));
     await db.deleteFob(fob.id);
@@ -65,7 +75,7 @@ async function run(command: string, arg1?: string, arg2?: string) {
     return console.log(`Deleted fob ${fob.id}`);
   }
   case "delete-user": {
-    const user = await db.getUserByUsername(arg1);
+    const user = await db.getUserByUsername(requireArg(arg1));
     if (!user) return console.log("User not found");
     await deletePictureObjects(await db.getPicturesByUser(user.id));
     await db.deleteUserAndContent(user.id);

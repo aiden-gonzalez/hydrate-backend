@@ -12,6 +12,7 @@ import {generateToken, hashPass} from "./utils/auth";
 import * as constants from "./utils/constants";
 import {findFobs} from "./db/queries";
 import {migrateToLatest} from "./db/migrate";
+import {NewUser} from "./db/types";
 import {expect} from "chai";
 import {
   IFountainInfo,
@@ -64,7 +65,7 @@ export function sleep(ms : number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-export async function getUser (username = "username", email = "email@gmail.com") : Promise<IUser> {
+export async function getUser (username = "username", email = "email@gmail.com") : Promise<NewUser> {
   return {
     id: generateUserId(),
     username: username,
@@ -73,7 +74,7 @@ export async function getUser (username = "username", email = "email@gmail.com")
       full_name: "Aiden Gonzalez",
       picture_link: "https://www.google.com"
     }
-  } as IUser;
+  };
 }
 
 export function getLocation (latitude = 40.4237, longitude  = -86.9212) : ILocation {
@@ -180,7 +181,27 @@ export async function createAuthInDb(userId : string, password : string) {
   });
 }
 
-export function getReqMock (token : string = null, body : any = null) {
+// Just enough of express's req and res for the controllers. Fields are any because each test
+// fills in whatever the route under test expects.
+export interface ReqMock {
+  get: (key : string) => string | null,
+  params: any,
+  query: any,
+  user: any,
+  dbUser: any,
+  body: any
+}
+
+export interface ResMock {
+  json: (message : any) => ResMock,
+  message: any,
+  send: (message : any) => ResMock,
+  sendStatus: (code : number) => ResMock,
+  sentStatus: number | null,
+  status: (code : number) => ResMock
+}
+
+export function getReqMock (token : string | null = null, body : any = null) : ReqMock {
   return {
     "get": function (key : string) {
       if (key == constants.HTTP_AUTHORIZATION_HEADER) {
@@ -204,7 +225,7 @@ export async function getAuthedReqMock (body : any = null) {
   return getAuthedReqMockForUser(await getUser(), body);
 }
 
-export function getResMock () {
+export function getResMock () : ResMock {
   return {
     "json": function (message : any) {
       this["message"] = message;
@@ -231,8 +252,8 @@ export function getNextMock () {
   return () => {};
 }
 
-export async function simulateRouter(req, res, funcs : { (req : any, res : any, next? : any): void; } [] = [() => {}]) {
-  let returnVal = undefined;
+export async function simulateRouter(req, res, funcs : { (req : any, res : any, next? : any): unknown; } [] = [() => {}]) {
+  let returnVal : unknown = undefined;
   for (let i = 0; i < funcs.length; i++) {
     // if this is the last func
     if (i == funcs.length - 1) {

@@ -1,4 +1,4 @@
-import {IUserContributionQueryParams} from "./types";
+import {IProfile, IUserContributionQueryParams} from "./types";
 import {IUser} from "../utils/types";
 import * as db from "../db/queries";
 import {isValidPass} from "../utils/auth";
@@ -49,13 +49,7 @@ export function getProfileForUser(req, res) {
 
 export async function updateProfile(req, res) {
   const username : string = req.params.username;
-  // Workaround for kysely weirdness I can't figure out
-  const profileUpdate : IUser = {
-    id: undefined,
-    username: undefined,
-    email: undefined,
-    profile: req.body
-  };
+  const profileUpdate : IProfile = req.body;
 
   return new Promise((resolve) => {
     db.updateUserProfileByUsername(username, profileUpdate).then((updatedUser) => {

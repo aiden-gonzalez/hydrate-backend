@@ -1,6 +1,6 @@
 import {ISignupRequest} from "./types";
 import {IProfile} from "../profiles/types";
-import { IUser } from "../utils/types";
+import { NewUser } from "../db/types";
 import {
   ERROR_USER_WITH_EMAIL_ALREADY_EXISTS,
   ERROR_USER_WITH_USERNAME_ALREADY_EXISTS,
@@ -32,7 +32,7 @@ export async function createAccount(req, res) {
 
   try {
     // Create user in database
-    const newUser : IUser = {
+    const newUser : NewUser = {
       id: generateUserId(),
       username: signupRequest.username,
       email: signupRequest.user_credentials.email,

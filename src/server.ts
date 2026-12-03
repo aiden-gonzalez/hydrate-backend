@@ -19,7 +19,7 @@ console.log("Express is listening on port", port);
 
 // Create and start https server (only when not in non-docker / non-cloud env and certs are available)
 if (
-  process.env.NODE_ENV.toLowerCase() !== "cloud"
+  process.env.NODE_ENV?.toLowerCase() !== "cloud"
   && fs.existsSync('./https_private_key.pem')
   && fs.existsSync('./certificate.pem')
 ) {

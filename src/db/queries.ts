@@ -17,8 +17,7 @@ import {
   RatingUpdate,
   RatingWithDetails,
   Report,
-  User,
-  UserUpdate
+  User
 } from './types';
 import {
   FobType,
@@ -32,7 +31,7 @@ import {isDeepStrictEqual} from "util";
 import {Database} from "./types";
 import {calculateLocationAtDistance} from "../utils/calculation";
 import {ILocation, IUser} from "../utils/types";
-import {IUserContributionQueryParams, IUserContributions} from "../profiles/types";
+import {IProfile, IUserContributionQueryParams, IUserContributions} from "../profiles/types";
 import * as constants from "../utils/constants";
 import { hashPass } from "../utils/auth";
 
@@ -267,8 +266,8 @@ export async function deleteUserAndContent(userId: string) : Promise<void> {
   });
 }
 
-export function updateUserProfileByUsername(username: string, updateWith : UserUpdate) : Promise<User | undefined> {
-  return db.updateTable('user').set({profile: updateWith.profile}).where('username', '=', username).returningAll().executeTakeFirst();
+export function updateUserProfileByUsername(username: string, profile : IProfile) : Promise<User | undefined> {
+  return db.updateTable('user').set({profile}).where('username', '=', username).returningAll().executeTakeFirst();
 }
 
 export function getUserContributions(userId: string, params: IUserContributionQueryParams) : Promise<IUserContributions> {

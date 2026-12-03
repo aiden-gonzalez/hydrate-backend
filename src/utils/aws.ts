@@ -10,14 +10,19 @@ export function generateS3PictureKey(picId : string, fobId: string) {
 }
 
 export function generateCloudfrontSignedUrl(picture: IPicture) : IPictureSignedUrl {
+  // Docker env files don't expand "\n", so allow the key to be given on one line
+  const privateKey = process.env.AWS_CLOUDFRONT_PRIVATE_KEY?.replace(/\\n/g, "\n");
+  const keyPairId = process.env.AWS_CLOUDFRONT_KEY_PAIR_ID;
+  if (!privateKey || !keyPairId) {
+    throw new Error("AWS_CLOUDFRONT_PRIVATE_KEY and AWS_CLOUDFRONT_KEY_PAIR_ID must be set to sign picture URLs");
+  }
   const expiration = new Date(Date.now() + (constants.S3_DOWNLOAD_URL_EXPIRATION * 1000));
   return {
     picture_id: picture.id,
     signed_url: cfGetSignedUrl({
       url: `${process.env.AWS_CLOUDFRONT_URL}/${picture.url}`,
-      // Docker env files don't expand "\n", so allow the key to be given on one line
-      privateKey: process.env.AWS_CLOUDFRONT_PRIVATE_KEY?.replace(/\\n/g, "\n"),
-      keyPairId: process.env.AWS_CLOUDFRONT_KEY_PAIR_ID,
+      privateKey,
+      keyPairId,
       dateLessThan: expiration
     }),
     expires: expiration.getTime()

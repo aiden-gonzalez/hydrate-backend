@@ -347,7 +347,7 @@ describe("API: end to end requests through the express app", () => {
     after(() => { process.env.RATE_LIMIT_DISABLED = "true"; });
 
     it("limits password reset requests per IP", async () => {
-      const statuses = [];
+      const statuses : number[] = [];
       for (let i = 0; i <= constants.RATE_LIMIT_PASSWORD_RESET_REQUEST; i++) {
         const res = await request(app)
           .post("/api/auth/password-reset/request")

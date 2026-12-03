@@ -2,12 +2,12 @@ import {createAuthInDb, getReqMock, getResMock, getUser, simulateRouter} from ".
 import {findUserMiddleware, validatePassword, validateRefresh, requestPasswordReset} from "./authController";
 import * as constants from "../utils/constants";
 import {IAuthRefreshRequest, IAuthRequest} from "./types";
-import {IUser} from "../utils/types";
+import {NewUser} from "../db/types";
 import {expect} from "chai";
 import * as db from '../db/queries';
 
 describe("AUTH: logging in user", () => {
-  let user : IUser = null;
+  let user : NewUser;
   const authRequest : IAuthRequest = {
     user_credentials: {
       email: "unknown@gmail.com",
@@ -108,7 +108,7 @@ describe("AUTH: logging in user", () => {
 });
 
 describe("PASSWORD RESET", () => {
-  let user: IUser = null;
+  let user : NewUser;
   const res = getResMock();
   const passwordResetRequestFuncs = [requestPasswordReset];
 
