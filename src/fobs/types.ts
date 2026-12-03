@@ -28,7 +28,8 @@ export type IFobName = components["schemas"]["FobName"];
 export type IFobChangeDetails =
   { action: "create", name: string, location: ILocation, info: IFobInfo } |
   { action: "update_info", from: IFobInfo, to: IFobInfo } |
-  { action: "rename", from: string, to: string };
+  { action: "rename", from: string, to: string } |
+  { action: "delete", name: string, location: ILocation, info: IFobInfo };
 export type IFobQueryParams = NonNullable<paths["/api/fobs"]["get"]["parameters"]["query"]>;
 
 export function isFountain(fob: IFob) {

@@ -68,5 +68,7 @@ export const FOB_QUERY_LIMIT = 500;
 export const FOB_NAME_MAX_LENGTH = 100;
 
 // Moderation
+// Recorded as the user in fob history for changes made with the moderation script
+export const MODERATOR_USER_ID = "moderator";
 // Pictures are automatically hidden once this many different users have reported them
 export const REPORT_HIDE_PICTURE_THRESHOLD = 3;

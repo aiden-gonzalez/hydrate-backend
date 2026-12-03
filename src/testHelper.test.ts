@@ -55,6 +55,7 @@ async function deleteAllRows() {
   await db.deleteFrom('fob').execute();
   await db.deleteFrom('rating').execute();
   await db.deleteFrom('picture').execute();
+  await db.deleteFrom('fob_change').execute();
 }
 
 export function getToken (user: IUser) : string {

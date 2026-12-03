@@ -5,13 +5,7 @@ import {
   HTTP_NOT_FOUND,
   HTTP_OK
 } from "../utils/constants";
-import { DeleteObjectCommand } from "@aws-sdk/client-s3";
-import { CreateInvalidationCommand } from "@aws-sdk/client-cloudfront";
-import { generateCloudfrontSignedUrl, getCloudfrontClient, getS3Client } from "../utils/aws";
-
-// Initialize AWS clients
-const s3Client = getS3Client();
-const cfClient = getCloudfrontClient();
+import { deletePictureObjects, generateCloudfrontSignedUrl } from "../utils/aws";
 
 export async function attachPictureToReq(req, res, next) {
   // Get path parameter
@@ -84,27 +78,8 @@ export async function deletePicture(req, res) {
       return res.sendStatus(HTTP_FORBIDDEN);
     }
 
-    // First delete picture from S3
-    const deleteCommand = new DeleteObjectCommand({
-      Bucket: process.env.AWS_S3_BUCKET_NAME,
-      Key: picture.url
-    });
-    await s3Client.send(deleteCommand);
-
-    // Then invalidate Cloudfront cache
-    const invalidationCommand = new CreateInvalidationCommand({
-      DistributionId: process.env.AWS_CLOUDFRONT_DISTRIBUTION_ID,
-      InvalidationBatch: {
-        CallerReference: picture.url,
-        Paths: {
-          Quantity: 1,
-          Items: [`/${picture.url}`]
-        }
-      }
-    });
-    await cfClient.send(invalidationCommand);
-  
-    // Finally delete picture from postgres db
+    // Remove the file from S3 and CloudFront, then delete picture from postgres db
+    await deletePictureObjects([picture]);
     await db.deletePicture(picture.id);
 
     res.sendStatus(HTTP_OK);

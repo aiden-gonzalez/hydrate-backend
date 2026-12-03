@@ -193,10 +193,19 @@ export async function deleteFob(req, res) {
     const fobPictures = await db.getPicturesForFob(req.fob.id);
     await deletePictureObjects(fobPictures);
 
-    await db.deleteFob(req.fob.id);
+    await db.deleteFob(req.fob.id, req.user.id);
     res.sendStatus(HTTP_OK);
   } catch (error) {
     console.error("Error deleting fob:", error);
+    res.status(HTTP_INTERNAL_ERROR).send(error);
+  }
+}
+
+export async function getFobChanges(req, res) {
+  try {
+    const changes = await db.getFobChanges(req.fob.id);
+    res.status(HTTP_OK).json(changes);
+  } catch (error) {
     res.status(HTTP_INTERNAL_ERROR).send(error);
   }
 }

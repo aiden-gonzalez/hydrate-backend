@@ -1,7 +1,8 @@
 import { IPicture, IPictureSignedUrl } from '../pictures/types';
 import * as constants from './constants';
 import { DeleteObjectCommand, S3Client } from "@aws-sdk/client-s3";
-import { CloudFrontClient } from "@aws-sdk/client-cloudfront";
+import { CloudFrontClient, CreateInvalidationCommand } from "@aws-sdk/client-cloudfront";
+import { randomUUID } from "crypto";
 import { fromSSO } from "@aws-sdk/credential-provider-sso";
 import { getSignedUrl as cfGetSignedUrl } from "@aws-sdk/cloudfront-signer";
 
@@ -48,11 +49,12 @@ export function getCloudfrontClient() {
 }
 
 let sharedS3Client: S3Client;
+let sharedCloudfrontClient: CloudFrontClient;
 
-// Best-effort removal of picture files from S3 (used when the owning fob / user is deleted).
-// Failures are logged rather than thrown so the database cleanup still happens.
+// Best-effort removal of picture files from S3, and from the CloudFront cache so they stop being
+// served right away. Failures are logged rather than thrown so the database cleanup still happens.
 export async function deletePictureObjects(pictures: IPicture[]) : Promise<void> {
-  // There is no S3 in the test environment
+  // There is no S3 or CloudFront in the test environment
   if (process.env.NODE_ENV === "test" || pictures.length === 0) {
     return;
   }
@@ -61,4 +63,17 @@ export async function deletePictureObjects(pictures: IPicture[]) : Promise<void>
     Bucket: process.env.AWS_S3_BUCKET_NAME,
     Key: picture.url
   })).catch((error) => console.error("Error deleting picture from S3:", error))));
+
+  // One invalidation for all the pictures
+  sharedCloudfrontClient = sharedCloudfrontClient ?? getCloudfrontClient();
+  await sharedCloudfrontClient.send(new CreateInvalidationCommand({
+    DistributionId: process.env.AWS_CLOUDFRONT_DISTRIBUTION_ID,
+    InvalidationBatch: {
+      CallerReference: randomUUID(),
+      Paths: {
+        Quantity: pictures.length,
+        Items: pictures.map((picture) => `/${picture.url}`)
+      }
+    }
+  })).catch((error) => console.error("Error invalidating pictures in CloudFront:", error));
 }
