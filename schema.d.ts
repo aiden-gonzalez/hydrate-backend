@@ -50,6 +50,14 @@ export interface paths {
           from_date?: number;
           /** @description Filter fountains to those created before or on this date.  Unix epoch milliseconds timestamp. */
           to_date?: number;
+          /** @description Filter fountains to those with (true) or without (false) a bottle filler. Excludes bathrooms. */
+          bottle_filler?: boolean;
+          /** @description Filter bathrooms by gender. Excludes fountains. */
+          gender?: "male" | "female" | "all-gender";
+          /** @description Filter bathrooms to those with (true) or without (false) a baby changer. Excludes fountains. */
+          baby_changer?: boolean;
+          /** @description Filter bathrooms to those with (true) or without (false) sanitary products. Excludes fountains. */
+          sanitary_products?: boolean;
         };
       };
       responses: {
@@ -652,9 +660,10 @@ export interface paths {
           id: string;
         };
       };
+      /** @description New info for the Fob. Must match the Fob's type (FountainInfo for fountains, BathroomInfo for bathrooms). */
       requestBody: {
         content: {
-          "application/json": components["schemas"]["Fob"];
+          "application/json": components["schemas"]["FountainInfo"] | components["schemas"]["BathroomInfo"];
         };
       };
       responses: {

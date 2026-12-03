@@ -78,23 +78,18 @@ export function findFobs(params : IFobQueryParams) : Promise<Fob[]> {
     query = query.where('created_at', '<=', params.to_date);
   }
 
-  // These were removed when the api spec refactor happened. If I find a way to include them again,
-  // that'd be pretty nice.
-  // if (params.bottle_filler !== undefined) {
-  //   query = query.where(sql<boolean>`info->'bottle_filler' = ${params.bottle_filler}`)
-  // }
-  //
-  // if (params.baby_changer !== undefined) {
-  //   query = query.where(sql<boolean>`info->'baby_changer' = ${params.baby_changer}`)
-  // }
-  //
-  // if (params.gender !== undefined) {
-  //   query = query.where(sql<boolean>`info->'gender' = ${params.gender}`)
-  // }
-  //
-  // if (params.sanitary_products !== undefined) {
-  //   query = query.where(sql<boolean>`info->'sanitary_products' = ${params.sanitary_products}`)
-  // }
+  // Info filters only exist on one fob type (bottle_filler on fountains, the rest on bathrooms),
+  // so containment also excludes the other type
+  const infoFilters = {
+    bottle_filler: params.bottle_filler,
+    gender: params.gender,
+    baby_changer: params.baby_changer,
+    sanitary_products: params.sanitary_products
+  };
+  const infoFilter = Object.fromEntries(Object.entries(infoFilters).filter(([, value]) => value !== undefined));
+  if (Object.keys(infoFilter).length > 0) {
+    query = query.where(sql<boolean>`info @> ${JSON.stringify(infoFilter)}::jsonb`);
+  }
 
   return parseArrayTimestampsPromise(query.selectAll().limit(constants.FOB_QUERY_LIMIT).execute());
 }

@@ -32,6 +32,32 @@ export function isBathroom(fob: IFob) {
   return fob.id.startsWith(constants.BATHROOM_ID_PREFIX);
 }
 
+export function getFobType(fob: IFob) : FobType {
+  return isFountain(fob) ? FobType.Fountain : FobType.Bathroom;
+}
+
+function hasExactKeys(info: object, keys: string[]) {
+  const infoKeys = Object.keys(info);
+  return infoKeys.length === keys.length && keys.every((key) => infoKeys.includes(key));
+}
+
+export function isFountainInfo(info: IFobInfo) : info is IFountainInfo {
+  return info != null && hasExactKeys(info, ["bottle_filler"]) &&
+    typeof (info as IFountainInfo).bottle_filler === "boolean";
+}
+
+export function isBathroomInfo(info: IFobInfo) : info is IBathroomInfo {
+  const bathroomInfo = info as IBathroomInfo;
+  return info != null && hasExactKeys(info, ["gender", "sanitary_products", "baby_changer"]) &&
+    ["male", "female", "all-gender"].includes(bathroomInfo.gender) &&
+    typeof bathroomInfo.sanitary_products === "boolean" &&
+    typeof bathroomInfo.baby_changer === "boolean";
+}
+
+export function infoMatchesFobType(info: IFobInfo, type: FobType) {
+  return type === FobType.Fountain ? isFountainInfo(info) : isBathroomInfo(info);
+}
+
 export function isFountainRating(fobRating: IRating) {
   return fobRating.id.startsWith(constants.FOUNTAIN_RATING_ID_PREFIX);
 }

@@ -118,6 +118,47 @@
                             "type": "number"
                         },
                         "in": "query"
+                    },
+                    {
+                        "name": "bottle_filler",
+                        "description": "Filter fountains to those with (true) or without (false) a bottle filler. Excludes bathrooms.",
+                        "schema": {
+                            "type": "boolean"
+                        },
+                        "in": "query",
+                        "required": false
+                    },
+                    {
+                        "name": "gender",
+                        "description": "Filter bathrooms by gender. Excludes fountains.",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "male",
+                                "female",
+                                "all-gender"
+                            ]
+                        },
+                        "in": "query",
+                        "required": false
+                    },
+                    {
+                        "name": "baby_changer",
+                        "description": "Filter bathrooms to those with (true) or without (false) a baby changer. Excludes fountains.",
+                        "schema": {
+                            "type": "boolean"
+                        },
+                        "in": "query",
+                        "required": false
+                    },
+                    {
+                        "name": "sanitary_products",
+                        "description": "Filter bathrooms to those with (true) or without (false) sanitary products. Excludes fountains.",
+                        "schema": {
+                            "type": "boolean"
+                        },
+                        "in": "query",
+                        "required": false
                     }
                 ],
                 "responses": {
@@ -884,10 +925,18 @@
             },
             "put": {
                 "requestBody": {
+                    "description": "New info for the Fob. Must match the Fob's type (FountainInfo for fountains, BathroomInfo for bathrooms).",
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/Fob"
+                                "oneOf": [
+                                    {
+                                        "$ref": "#/components/schemas/FountainInfo"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/BathroomInfo"
+                                    }
+                                ]
                             }
                         }
                     },
@@ -1560,6 +1609,7 @@
             },
             "FountainInfo": {
                 "description": "",
+                "additionalProperties": false,
                 "required": [
                     "bottle_filler"
                 ],
@@ -1576,6 +1626,7 @@
             },
             "BathroomInfo": {
                 "description": "",
+                "additionalProperties": false,
                 "required": [
                     "gender",
                     "sanitary_products",

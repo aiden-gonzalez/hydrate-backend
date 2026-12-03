@@ -32,7 +32,7 @@ import {
   IFobCreationDetails,
   IRating,
   IFountainRatingDetails,
-  IFountainInfo, IBathroomRatingDetails
+  IFountainInfo, IBathroomRatingDetails, IBathroomInfo
 } from "./types";
 import * as db from "../db/queries";
 import {
@@ -305,6 +305,45 @@ describe("FOBS: CRUD of all kinds", () => {
     expect(fountainToCreate.info).to.deep.equal(res.message.info);
   });
 
+  it("can't create a bathroom with fountain info", async () => {
+    const fountain = getFountain();
+    const user = await db.createUser(await getUser());
+    const req = getAuthedReqMockForUser(user, {
+      type: "bathroom",
+      name: fountain.name,
+      location: fountain.location,
+      info: fountain.info
+    } as IFobCreationDetails);
+    const res = getResMock();
+
+    // Try to create bathroom
+    await simulateRouter(req, res, createFobFuncs);
+
+    // Should have failed with bad request
+    expect(res.sentStatus).to.equal(constants.HTTP_BAD_REQUEST);
+  });
+
+  it("can't create a fountain with mixed fountain and bathroom info", async () => {
+    const fountain = getFountain();
+    const user = await db.createUser(await getUser());
+    const req = getAuthedReqMockForUser(user, {
+      type: "fountain",
+      name: fountain.name,
+      location: fountain.location,
+      info: {
+        bottle_filler: true,
+        baby_changer: true
+      }
+    } as IFobCreationDetails);
+    const res = getResMock();
+
+    // Try to create fountain
+    await simulateRouter(req, res, createFobFuncs);
+
+    // Should have failed with bad request
+    expect(res.sentStatus).to.equal(constants.HTTP_BAD_REQUEST);
+  });
+
   it("can't get fountains without authentication", async () => {
     const req = getReqMock();
     const res = getResMock();
@@ -333,9 +372,7 @@ describe("FOBS: CRUD of all kinds", () => {
     expectEntitiesEqual(res.message, createdFobs);
   });
 
-  // Skipping this one because this feature is no longer implemented
-  // but it'd be nice to re-implement it another time
-  it.skip("gets all fountains with bottle fillers", async () => {
+  it("gets all fountains with bottle fillers", async () => {
     const user : IUser = await db.createUser(await getUser());
     const req = getAuthedReqMockForUser(user);
     const res = getResMock();
@@ -353,7 +390,57 @@ describe("FOBS: CRUD of all kinds", () => {
 
     // Should have succeeded
     expect(res.sentStatus).to.equal(constants.HTTP_OK);
+    removeAverageRatingArray(res.message as IFob[]);
     expectEntitiesEqual(res.message, createdFobs.filter((fountain) => ((fountain as IFob).info as IFountainInfo).bottle_filler));
+  });
+
+  it("gets all bathrooms matching bathroom info filters", async () => {
+    const user : IUser = await db.createUser(await getUser());
+    const req = getAuthedReqMockForUser(user);
+    const res = getResMock();
+
+    // Create fobs
+    const createdFobs = await createFobs(user);
+
+    // Set up query
+    req.query = {
+      gender: "female",
+      baby_changer: true
+    };
+
+    // Try to get all female bathrooms with baby changers
+    await simulateRouter(req, res, getFobsFuncs);
+
+    // Should have succeeded, and only returned matching bathrooms
+    expect(res.sentStatus).to.equal(constants.HTTP_OK);
+    removeAverageRatingArray(res.message as IFob[]);
+    expectEntitiesEqual(res.message, createdFobs.filter((fob) => {
+      const info = (fob as IFob).info as IBathroomInfo;
+      return info.gender === "female" && info.baby_changer === true;
+    }));
+    expect(res.message).to.have.length.greaterThan(0);
+  });
+
+  it("gets no fobs when mixing fountain and bathroom info filters", async () => {
+    const user : IUser = await db.createUser(await getUser());
+    const req = getAuthedReqMockForUser(user);
+    const res = getResMock();
+
+    // Create fobs
+    await createFobs(user);
+
+    // Set up query
+    req.query = {
+      bottle_filler: true,
+      baby_changer: true
+    };
+
+    // Try to get fobs with both a bottle filler and a baby changer
+    await simulateRouter(req, res, getFobsFuncs);
+
+    // No fob can have both
+    expect(res.sentStatus).to.equal(constants.HTTP_OK);
+    expect(res.message).to.deep.equal([]);
   });
 
   it ("gets all bathrooms within a certain radius of a point", async () => {
@@ -465,6 +552,52 @@ describe("FOBS: CRUD of all kinds", () => {
     // Copy new updated at
     createdFobs[0].updated_at = res.message.updated_at;
     expect(createdFobs[0]).to.deep.equal(res.message);
+  });
+
+  it ("can't update a fountain with bathroom info", async () => {
+    const user : IUser = await db.createUser(await getUser());
+    const req = getAuthedReqMockForUser(user);
+    const res = getResMock();
+
+    // Create fobs
+    const createdFobs = await createFobs(user);
+
+    // Specify bathroom info for a fountain
+    req.params = {
+      id: createdFobs[0].id
+    };
+    req.body = createdFobs[3].info;
+
+    // Try to update fountain
+    await simulateRouter(req, res, updateFobFuncs);
+
+    // Should have failed with bad request, and left the fountain alone
+    expect(res.sentStatus).to.equal(constants.HTTP_BAD_REQUEST);
+    expect((await db.getFob(createdFobs[0].id)).info).to.deep.equal(createdFobs[0].info);
+  });
+
+  it ("database rejects fobs whose info doesn't match their type", async () => {
+    const user : IUser = await db.createUser(await getUser());
+    const badFobs : NewFob[] = [
+      // Fountain with bathroom info
+      {...getFountain(user.id), id: generateFountainId(), info: getBathroom().info} as NewFob,
+      // Bathroom with fountain info
+      {...getBathroom(user.id), id: generateBathroomId(), info: getFountain().info} as NewFob,
+      // Fountain with an extra key
+      {...getFountain(user.id), id: generateFountainId(), info: {bottle_filler: true, baby_changer: true}} as NewFob,
+      // Bathroom with an invalid gender
+      {...getBathroom(user.id), id: generateBathroomId(), info: {...getBathroom().info, gender: "other"}} as NewFob
+    ];
+
+    for (const badFob of badFobs) {
+      let error = null;
+      try {
+        await db.createFob(badFob);
+      } catch (e) {
+        error = e;
+      }
+      expect(error?.message).to.include("fob_info_matches_type");
+    }
   });
 
   // TODO add picture tests

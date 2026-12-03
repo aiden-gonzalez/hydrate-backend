@@ -5,7 +5,9 @@ import {
   IFobQueryParams,
   IFobWithDetails,
   IRating,
-  IRatingDetails
+  IRatingDetails,
+  getFobType,
+  infoMatchesFobType
 } from "./types";
 import * as db from "../db/queries";
 import {
@@ -98,7 +100,11 @@ export async function getFobs(req, res) {
     radius: req.query?.radius,
     user_id: req.query?.user_id,
     from_date: req.query?.from_date,
-    to_date: req.query?.to_date
+    to_date: req.query?.to_date,
+    bottle_filler: req.query?.bottle_filler,
+    gender: req.query?.gender,
+    baby_changer: req.query?.baby_changer,
+    sanitary_products: req.query?.sanitary_products
   } as IFobQueryParams;
 
   // Execute query
@@ -113,6 +119,11 @@ export async function getFobs(req, res) {
 export async function createFob(req, res) {
   // Get fob info from request
   const fobCreationDetails : IFobCreationDetails = req.body;
+
+  // The spec can't tie info to type, so make sure a bathroom isn't given fountain info (or vice versa)
+  if (!infoMatchesFobType(fobCreationDetails.info, fobCreationDetails.type as FobType)) {
+    return res.status(HTTP_BAD_REQUEST).send(`Info does not match fob type ${fobCreationDetails.type}`);
+  }
 
   // Create fob
   const newFob = {
@@ -142,6 +153,12 @@ export async function returnFob(req, res) {
 export async function updateFob(req, res) {
   // Get fob info
   const fobUpdate : IFobInfo = req.body;
+
+  // A fob's type can't change, so the new info must match the existing type
+  const fobType = getFobType(req.fob);
+  if (!infoMatchesFobType(fobUpdate, fobType)) {
+    return res.status(HTTP_BAD_REQUEST).send(`Info does not match fob type ${fobType}`);
+  }
 
   // Update fob
   try {

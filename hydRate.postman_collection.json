@@ -1986,7 +1986,7 @@
 										],
 										"body": {
 											"mode": "raw",
-											"raw": "{\n  \"id\": \"et nisi\",\n  \"info\": {\n    \"bottle_filler\": true\n  },\n  \"name\": \"ut laboris ea anim\",\n  \"location\": {\n    \"longitude\": 38.13,\n    \"latitude\": 35.74\n  },\n  \"user_id\": \"occaecat in\",\n  \"created_at\": 75009561,\n  \"updated_at\": -21727280,\n  \"average_rating\": -39606358.64840456\n}",
+											"raw": "{\n  \"bottle_filler\": true\n}",
 											"options": {
 												"raw": {
 													"headerFamily": "json",
@@ -2035,7 +2035,7 @@
 												],
 												"body": {
 													"mode": "raw",
-													"raw": "{\n  \"id\": \"et nisi\",\n  \"info\": {\n    \"bottle_filler\": true\n  },\n  \"name\": \"ut laboris ea anim\",\n  \"location\": {\n    \"longitude\": 38.13,\n    \"latitude\": 35.74\n  },\n  \"user_id\": \"occaecat in\",\n  \"created_at\": 75009561,\n  \"updated_at\": -21727280,\n  \"average_rating\": -39606358.64840456\n}",
+													"raw": "{\n  \"bottle_filler\": true\n}",
 													"options": {
 														"raw": {
 															"headerFamily": "json",
@@ -2089,7 +2089,7 @@
 												],
 												"body": {
 													"mode": "raw",
-													"raw": "{\n  \"id\": \"et nisi\",\n  \"info\": {\n    \"bottle_filler\": true\n  },\n  \"name\": \"ut laboris ea anim\",\n  \"location\": {\n    \"longitude\": 38.13,\n    \"latitude\": 35.74\n  },\n  \"user_id\": \"occaecat in\",\n  \"created_at\": 75009561,\n  \"updated_at\": -21727280,\n  \"average_rating\": -39606358.64840456\n}",
+													"raw": "{\n  \"bottle_filler\": true\n}",
 													"options": {
 														"raw": {
 															"headerFamily": "json",
@@ -2138,7 +2138,7 @@
 												],
 												"body": {
 													"mode": "raw",
-													"raw": "{\n  \"id\": \"et nisi\",\n  \"info\": {\n    \"bottle_filler\": true\n  },\n  \"name\": \"ut laboris ea anim\",\n  \"location\": {\n    \"longitude\": 38.13,\n    \"latitude\": 35.74\n  },\n  \"user_id\": \"occaecat in\",\n  \"created_at\": 75009561,\n  \"updated_at\": -21727280,\n  \"average_rating\": -39606358.64840456\n}",
+													"raw": "{\n  \"bottle_filler\": true\n}",
 													"options": {
 														"raw": {
 															"headerFamily": "json",
@@ -2187,7 +2187,7 @@
 												],
 												"body": {
 													"mode": "raw",
-													"raw": "{\n  \"id\": \"et nisi\",\n  \"info\": {\n    \"bottle_filler\": true\n  },\n  \"name\": \"ut laboris ea anim\",\n  \"location\": {\n    \"longitude\": 38.13,\n    \"latitude\": 35.74\n  },\n  \"user_id\": \"occaecat in\",\n  \"created_at\": 75009561,\n  \"updated_at\": -21727280,\n  \"average_rating\": -39606358.64840456\n}",
+													"raw": "{\n  \"bottle_filler\": true\n}",
 													"options": {
 														"raw": {
 															"headerFamily": "json",
