@@ -2,6 +2,7 @@ import { db } from './database';
 import {
   Auth,
   Fob,
+  FobChange,
   FobUpdate,
   NewAuth,
   NewFob,
@@ -21,11 +22,14 @@ import {
 } from './types';
 import {
   FobType,
+  IFobChangeDetails,
   IFobInfo,
   IFobQueryParams, IRating,
   IRatingDetails, IRatingWithDetails
 } from "../fobs/types";
-import {sql} from "kysely";
+import {sql, Transaction} from "kysely";
+import {isDeepStrictEqual} from "util";
+import {Database} from "./types";
 import {calculateLocationAtDistance} from "../utils/calculation";
 import {ILocation, IUser} from "../utils/types";
 import {IUserContributionQueryParams, IUserContributions} from "../profiles/types";
@@ -33,16 +37,29 @@ import * as constants from "../utils/constants";
 import { hashPass } from "../utils/auth";
 
 // FOUNTAIN OR BATHROOM (FOB)
+// Fob writes record a fob_change entry in the same transaction, so history can't miss a change
+function recordFobChange(trx: Transaction<Database>, fobId: string, userId: string, details: IFobChangeDetails) {
+  return trx.insertInto('fob_change').values({fob_id: fobId, user_id: userId, details}).execute();
+}
+
 export function createFob(fob: NewFob) : Promise<Fob> {
-  // TODO also add entry to fobchange table to record this
-  return parseTimestampsPromise(db.insertInto('fob').values(fob as NewFob).returningAll().executeTakeFirstOrThrow());
+  return parseTimestampsPromise(db.transaction().execute(async (trx) => {
+    const createdFob = await trx.insertInto('fob').values(fob as NewFob).returningAll().executeTakeFirstOrThrow();
+    await recordFobChange(trx, createdFob.id, createdFob.user_id, {
+      action: "create",
+      name: createdFob.name,
+      location: createdFob.location,
+      info: createdFob.info
+    });
+    return createdFob;
+  }));
 }
 
 export function getFob(id: string) : Promise<Fob> {
   return parseTimestampsPromise(db.selectFrom('fob_with_rating').where('id', '=', id).selectAll().executeTakeFirst());
 }
 
-export function findFobs(params : IFobQueryParams) : Promise<Fob[]> {
+export function findFobs(params : IFobQueryParams = {}) : Promise<Fob[]> {
   let query = db.selectFrom('fob_with_rating')
 
   if(params.type !== undefined) {
@@ -50,18 +67,16 @@ export function findFobs(params : IFobQueryParams) : Promise<Fob[]> {
   }
 
   if (params.latitude !== undefined && params.longitude !== undefined) {
-    if (params.radius === undefined) {
-      // 1 kilometer default square radius
-      params.radius = 1000;
-    }
+    // 1 kilometer default square radius
+    const radius = params.radius ?? 1000;
     const start : ILocation = {
       latitude: params.latitude,
       longitude: params.longitude
     };
-    const top = calculateLocationAtDistance(start, params.radius, 0);
-    const right = calculateLocationAtDistance(start, params.radius, 90);
-    const bottom = calculateLocationAtDistance(start, params.radius, 180);
-    const left = calculateLocationAtDistance(start, params.radius, 270);
+    const top = calculateLocationAtDistance(start, radius, 0);
+    const right = calculateLocationAtDistance(start, radius, 90);
+    const bottom = calculateLocationAtDistance(start, radius, 180);
+    const left = calculateLocationAtDistance(start, radius, 270);
     query = query.where(sql<boolean>`location->'latitude' between ${bottom.latitude} and ${top.latitude}`);
     query = query.where(sql<boolean>`location->'longitude' between ${left.longitude} and ${right.longitude}`);
   }
@@ -94,20 +109,46 @@ export function findFobs(params : IFobQueryParams) : Promise<Fob[]> {
   return parseArrayTimestampsPromise(query.selectAll().limit(constants.FOB_QUERY_LIMIT).execute());
 }
 
-export function updateFob(id: string, updateWith: IFobInfo) : Promise<Fob> {
-  // TODO also add entry to fob change table to record this
+export function updateFob(id: string, updateWith: IFobInfo, userId: string) : Promise<Fob | undefined> {
   const update : FobUpdate = {
     info: updateWith
   };
-  return parseTimestampsPromise(db.updateTable('fob').set(update).where('id', '=', id).returningAll().executeTakeFirst());
+  return parseTimestampsPromise(db.transaction().execute(async (trx) => {
+    // Lock the row so the recorded "from" can't be changed by a concurrent update
+    const current = await trx.selectFrom('fob').select('info').where('id', '=', id).forUpdate().executeTakeFirst();
+    if (current === undefined) {
+      return undefined;
+    }
+    const updatedFob = await trx.updateTable('fob').set(update).where('id', '=', id).returningAll().executeTakeFirstOrThrow();
+    if (!isDeepStrictEqual(current.info, updatedFob.info)) {
+      await recordFobChange(trx, id, userId, {action: "update_info", from: current.info, to: updatedFob.info});
+    }
+    return updatedFob;
+  }));
 }
 
-export function renameFob(id: string, name: string) : Promise<Fob> {
-  // TODO also add entry to fob change table to record this
-  return parseTimestampsPromise(db.updateTable('fob').set({name}).where('id', '=', id).returningAll().executeTakeFirst());
+export function renameFob(id: string, name: string, userId: string) : Promise<Fob | undefined> {
+  return parseTimestampsPromise(db.transaction().execute(async (trx) => {
+    // Lock the row so the recorded "from" can't be changed by a concurrent rename
+    const current = await trx.selectFrom('fob').select('name').where('id', '=', id).forUpdate().executeTakeFirst();
+    if (current === undefined) {
+      return undefined;
+    }
+    const renamedFob = await trx.updateTable('fob').set({name}).where('id', '=', id).returningAll().executeTakeFirstOrThrow();
+    if (current.name !== renamedFob.name) {
+      await recordFobChange(trx, id, userId, {action: "rename", from: current.name, to: renamedFob.name});
+    }
+    return renamedFob;
+  }));
 }
 
-export function deleteFob(id: string) : Promise<Fob> {
+// Oldest first
+export async function getFobChanges(fobId: string) : Promise<FobChange[]> {
+  const changes = await db.selectFrom('fob_change').where('fob_id', '=', fobId).selectAll().orderBy('id').execute();
+  return changes.map((change) => ({...change, changed_at: parseInt(change.changed_at as unknown as string)}));
+}
+
+export function deleteFob(id: string) : Promise<Fob | undefined> {
   return db.deleteFrom('fob').where('id', '=', id).returningAll().executeTakeFirst();
 }
 
@@ -226,7 +267,7 @@ export async function deleteUserAndContent(userId: string) : Promise<void> {
   });
 }
 
-export function updateUserProfileByUsername(username: string, updateWith : UserUpdate) : Promise<User> {
+export function updateUserProfileByUsername(username: string, updateWith : UserUpdate) : Promise<User | undefined> {
   return db.updateTable('user').set({profile: updateWith.profile}).where('username', '=', username).returningAll().executeTakeFirst();
 }
 
@@ -279,7 +320,7 @@ export function setPictureHidden(id: string, hidden: boolean) : Promise<Picture>
   return parseTimestampsPromise(db.updateTable('picture').set({hidden: hidden}).where('id', '=', id).returningAll().executeTakeFirst());
 }
 
-export function deletePicture(id: string) : Promise<Picture> {
+export function deletePicture(id: string) : Promise<Picture | undefined> {
   return db.deleteFrom('picture').where('id', '=', id).returningAll().executeTakeFirst();
 }
 
@@ -303,7 +344,7 @@ export function getPasswordResetToken(token: string): Promise<PasswordResetToken
 
 // REPORTS
 // Reporting the same content twice is a no-op; returns undefined in that case
-export function createReport(report: NewReport) : Promise<Report> {
+export function createReport(report: NewReport) : Promise<Report | undefined> {
   return db.insertInto('report').values(report)
     .onConflict((oc) => oc.constraint('report_reporter_content_unique').doNothing())
     .returningAll().executeTakeFirst();
@@ -315,7 +356,7 @@ export async function countReportersForContent(contentType: string, contentId: s
     .where('content_id', '=', contentId)
     .where('resolved', '=', false)
     .select((eb) => eb.fn.count<string>('reporter_id').distinct().as('count'))
-    .executeTakeFirst();
+    .executeTakeFirstOrThrow(); // count always returns a row
   return parseInt(result.count);
 }
 
