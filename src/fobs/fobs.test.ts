@@ -26,6 +26,8 @@ import {
   fobPermissionCheck,
   deleteFob,
   getFobChanges,
+  getFobPicturesUrls,
+  getFobPictureUploadUrl,
   getFobRatings,
   addFobRating,
   getFobRating,
@@ -58,6 +60,8 @@ describe("FOBS: CRUD of all kinds", () => {
   const renameFobFuncs = [authenticateRequest, attachFobToReq, fobPermissionCheck, renameFob];
   const deleteFobFuncs = [authenticateRequest, attachFobToReq, fobPermissionCheck, deleteFob];
   const getFobChangesFuncs = [authenticateRequest, attachFobToReq, getFobChanges];
+  const getFobPicturesUrlsFuncs = [authenticateRequest, attachFobToReq, getFobPicturesUrls];
+  const getFobPictureUploadUrlFuncs = [authenticateRequest, attachFobToReq, getFobPictureUploadUrl];
   const getFobRatingsFuncs = [authenticateRequest, attachFobToReq, getFobRatings];
   const addFobRatingFuncs = [authenticateRequest, attachFobToReq, addFobRating];
   const getFobRatingFuncs = [authenticateRequest, attachFobToReq, getFobRating];
@@ -935,7 +939,128 @@ describe("FOBS: CRUD of all kinds", () => {
     expect(res.message.map((change) => change.details.action)).to.deep.equal(["create", "update_info", "rename"]);
   });
 
-  // TODO add picture tests
+  it ("can't get fob pictures without authentication", async () => {
+    const req = getReqMock();
+    const res = getResMock();
+
+    // Create fobs
+    const createdFobs = await createFobs();
+
+    // Try to get pictures
+    req.params = {
+      id: createdFobs[0].id
+    };
+    await simulateRouter(req, res, getFobPicturesUrlsFuncs);
+
+    // Should have failed with unauthorized
+    expect(res.sentStatus).to.equal(constants.HTTP_UNAUTHORIZED);
+  });
+
+  it ("gets an empty list for a fob without pictures", async () => {
+    const user : IUser = await db.createUser(await getUser());
+    const req = getAuthedReqMockForUser(user);
+    const res = getResMock();
+
+    // Create fobs
+    const createdFobs = await createFobs(user);
+
+    // Get pictures
+    req.params = {
+      id: createdFobs[0].id
+    };
+    await simulateRouter(req, res, getFobPicturesUrlsFuncs);
+
+    // Should have succeeded with no pictures
+    expect(res.sentStatus).to.equal(constants.HTTP_OK);
+    expect(res.message).to.deep.equal([]);
+  });
+
+  it ("gets signed urls for a fob's visible pictures only", async () => {
+    const user : IUser = await db.createUser(await getUser());
+    const req = getAuthedReqMockForUser(user);
+    const res = getResMock();
+
+    // Create fobs and pictures (one visible, one still uploading, one hidden by moderation)
+    const createdFobs = await createFobs(user);
+    const [visiblePicture, , hiddenPicture] = await createPictures(createdFobs[0].id, user.id);
+    await db.updatePictureStatus(visiblePicture.id, false);
+    await db.updatePictureStatus(hiddenPicture.id, false);
+    await db.setPictureHidden(hiddenPicture.id, true);
+
+    // Get pictures
+    req.params = {
+      id: createdFobs[0].id
+    };
+    await simulateRouter(req, res, getFobPicturesUrlsFuncs);
+
+    // Should have only returned a signed CloudFront url for the visible picture
+    expect(res.sentStatus).to.equal(constants.HTTP_OK);
+    expect(res.message).to.have.length(1);
+    expect(res.message[0].picture_id).to.equal(visiblePicture.id);
+    expect(res.message[0].signed_url.startsWith(`${process.env.AWS_CLOUDFRONT_URL}/${visiblePicture.url}?`)).to.equal(true);
+    expect(res.message[0].signed_url).to.include("Signature=");
+    expect(res.message[0].expires).to.be.greaterThan(Date.now());
+  });
+
+  it ("can't get a picture upload url without authentication", async () => {
+    const req = getReqMock();
+    const res = getResMock();
+
+    // Create fobs
+    const createdFobs = await createFobs();
+
+    // Try to get an upload url
+    req.params = {
+      id: createdFobs[0].id
+    };
+    await simulateRouter(req, res, getFobPictureUploadUrlFuncs);
+
+    // Should have failed with unauthorized
+    expect(res.sentStatus).to.equal(constants.HTTP_UNAUTHORIZED);
+  });
+
+  it ("can't get a picture upload url for a fob that doesn't exist", async () => {
+    const user : IUser = await db.createUser(await getUser());
+    const req = getAuthedReqMockForUser(user);
+    const res = getResMock();
+
+    // Try to get an upload url
+    req.params = {
+      id: generateFountainId()
+    };
+    await simulateRouter(req, res, getFobPictureUploadUrlFuncs);
+
+    // Should have failed with not found
+    expect(res.sentStatus).to.equal(constants.HTTP_NOT_FOUND);
+  });
+
+  it ("gets a picture upload url and records a pending picture", async () => {
+    const user : IUser = await db.createUser(await getUser());
+    const req = getAuthedReqMockForUser(user);
+    const res = getResMock();
+
+    // Create fobs
+    const createdFobs = await createFobs(user);
+
+    // Get an upload url
+    req.params = {
+      id: createdFobs[0].id
+    };
+    await simulateRouter(req, res, getFobPictureUploadUrlFuncs);
+
+    // Should have succeeded with a signed S3 upload url
+    expect(res.sentStatus).to.equal(constants.HTTP_OK);
+    expect(res.message.signed_url).to.include(`${process.env.AWS_S3_BUCKET_NAME}`);
+    expect(res.message.signed_url).to.include("X-Amz-Signature=");
+    expect(res.message.expires).to.be.greaterThan(Date.now());
+
+    // And recorded a pending picture for the upload, stored under the fob
+    const picture = await db.getPictureById(res.message.picture_id);
+    expect(picture?.pending).to.equal(true);
+    expect(picture?.user_id).to.equal(user.id);
+    expect(picture?.fob_id).to.equal(createdFobs[0].id);
+    expect(res.message.signed_url).to.include(picture?.url);
+  });
 
   it("can't create fountain rating without authentication", async () => {
     const req = getReqMock();
@@ -1152,9 +1277,12 @@ describe("FOBS: CRUD of all kinds", () => {
     // Create fobs
     const createdFobs = await createFobs(user);
 
-    // Add pictures and ratings
-    await createPictures(createdFobs[0].id, user.id);
-    await createRatings(user, createdFobs[0]);
+    // Add pictures (one visible, one still uploading, one hidden by moderation) and ratings
+    const [visiblePicture, pendingPicture, hiddenPicture] = await createPictures(createdFobs[0].id, user.id);
+    await db.updatePictureStatus(visiblePicture.id, false);
+    await db.updatePictureStatus(hiddenPicture.id, false);
+    await db.setPictureHidden(hiddenPicture.id, true);
+    const createdRatings = await createRatings(user, createdFobs[0]);
 
     // Specify an ID in request
     req.params = {
@@ -1166,7 +1294,27 @@ describe("FOBS: CRUD of all kinds", () => {
 
     // Should have succeeded
     expect(res.sentStatus).to.equal(constants.HTTP_OK);
-    // TODO checking details was too buggy so just leaving it here for now
+    expect(res.message.fob).to.deep.equal(await db.getFob(createdFobs[0].id));
+
+    // Creator is included, without their email
+    expect(res.message.user).to.deep.equal(db.toPublicUser(user));
+    expect(res.message.user).to.not.have.property("email");
+
+    // Only the visible picture, with its url swapped for a signed CloudFront url
+    expect(res.message.pictures).to.have.length(1);
+    const picture = res.message.pictures[0];
+    const storedPicture = await db.getPictureById(visiblePicture.id);
+    expect({...picture, url: storedPicture?.url}).to.deep.equal(storedPicture);
+    expect(picture.url.startsWith(`${process.env.AWS_CLOUDFRONT_URL}/${storedPicture?.url}?`)).to.equal(true);
+    expect(picture.url).to.include("Signature=");
+    expect(res.message.pictures.map((picture) => picture.id)).to.not.include.members([pendingPicture.id, hiddenPicture.id]);
+
+    // Every rating, each with its rater's public info
+    expect(res.message.ratingsWithDetails).to.have.length(createdRatings.length);
+    for (const ratingWithDetails of res.message.ratingsWithDetails) {
+      expect(ratingWithDetails.rating).to.deep.equal(createdRatings.find((rating) => rating.id === ratingWithDetails.rating.id));
+      expect(ratingWithDetails.user).to.deep.equal(db.toPublicUser(user));
+    }
   });
 
   it("returns 404 for non-existent fob with details", async () => {

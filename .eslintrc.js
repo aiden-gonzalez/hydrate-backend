@@ -26,6 +26,13 @@ module.exports = {
   },
   "overrides": [
     {
+      // Plain JS files (config, mocha setup) are CommonJS
+      "files": ["*.js"],
+      "rules": {
+        "@typescript-eslint/no-var-requires": "off"
+      }
+    },
+    {
       // Tests stand in for untyped express req/res objects and read arbitrary fields off responses
       "files": ["*.test.ts"],
       "rules": {
