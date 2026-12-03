@@ -134,10 +134,10 @@ describe("API: end to end requests through the express app", () => {
       .get(`/api/fobs/${fobId}/changes`)
       .set(constants.HTTP_AUTHORIZATION_HEADER, tokenFor(viewer));
     expect(changes.status).to.equal(constants.HTTP_OK);
-    expect(changes.body.map((change) => [change.details.action, change.user_id])).to.deep.equal([
-      ["create", owner.id],
-      ["update_info", viewer.id],
-      ["rename", owner.id]
+    expect(changes.body.map((change) => [change.details.action, change.user_id, change.username])).to.deep.equal([
+      ["create", owner.id, "owner"],
+      ["update_info", viewer.id, "viewer"],
+      ["rename", owner.id, "owner"]
     ]);
 
     // Deleting is recorded too, though the endpoint is gone with the fob

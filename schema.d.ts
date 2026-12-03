@@ -1440,6 +1440,8 @@ export interface components {
       fob_id: string;
       /** @description ID of the user who made the change, or "moderator" for changes made by moderators */
       user_id: string;
+      /** @description Username of the user who made the change. Null for moderators, or if the user has deleted their account. */
+      username: string | null;
       /** @description What changed */
       details: OneOf<[{
         /** @enum {string} */

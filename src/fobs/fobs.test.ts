@@ -884,6 +884,25 @@ describe("FOBS: CRUD of all kinds", () => {
     });
   });
 
+  it ("has no username for changes by moderators or deleted users", async () => {
+    const user : IUser = await db.createUser(await getUser());
+    const editor : IUser = await db.createUser(await getUser("editor", "editor@example.com"));
+
+    // Create fobs, have another user edit one and then delete their account, and a moderator delete it
+    const createdFobs = await createFobs(user);
+    await db.updateFob(createdFobs[0].id, createdFobs[1].info, editor.id);
+    await db.deleteUserAndContent(editor.id);
+    await db.deleteFob(createdFobs[0].id, constants.MODERATOR_USER_ID);
+
+    // Only the creator still has a username
+    const changes = await db.getFobChanges(createdFobs[0].id);
+    expect(changes.map((change) => [change.details.action, change.username])).to.deep.equal([
+      ["create", user.username],
+      ["update_info", null],
+      ["delete", null]
+    ]);
+  });
+
   it ("can't get fob changes without authentication", async () => {
     const req = getReqMock();
     const res = getResMock();

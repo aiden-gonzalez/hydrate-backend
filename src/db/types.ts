@@ -89,6 +89,7 @@ export interface FobChangeTable {
 }
 
 export type FobChange = Selectable<FobChangeTable>
+export type FobChangeWithUsername = FobChange & { username: string | null }
 export type NewFobChange = Insertable<FobChangeTable>
 
 export interface RatingTable {
