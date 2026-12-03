@@ -35,7 +35,10 @@ export function getPgPool () : pg.Pool {
   }
 }
 
-// This is supposed to fix updated_at and created_at coming out as strings but it doesn't
+// pg returns these as strings by default to avoid losing precision. Ours are all safe as numbers:
+// bigint (INT8) columns hold epoch millisecond timestamps, and count() returns INT8 too.
+// NUMERIC is what avg() returns, for average ratings.
+pg.types.setTypeParser(pg.types.builtins.INT8, (value: string) => Number(value));
 pg.types.setTypeParser(pg.types.builtins.NUMERIC, (value: string) => parseFloat(value));
 
 export function getDb() : Kysely<Database> {

@@ -30,7 +30,7 @@ async function list() {
   for (const [key, contentReports] of grouped) {
     console.log(`\n${key}  (${contentReports.length} report${contentReports.length === 1 ? "" : "s"})`);
     for (const report of contentReports) {
-      const when = new Date(Number(report.created_at)).toISOString();
+      const when = new Date(report.created_at).toISOString();
       console.log(`  - ${when} ${report.reason}${report.details ? `: ${report.details}` : ""}`);
     }
   }
