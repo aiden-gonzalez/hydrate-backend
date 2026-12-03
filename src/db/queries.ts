@@ -2,7 +2,7 @@ import { db } from './database';
 import {
   Auth,
   Fob,
-  FobChange,
+  FobChangeWithUsername,
   FobUpdate,
   NewAuth,
   NewFob,
@@ -141,9 +141,15 @@ export function renameFob(id: string, name: string, userId: string) : Promise<Fo
   });
 }
 
-// Oldest first
-export async function getFobChanges(fobId: string) : Promise<FobChange[]> {
-  return db.selectFrom('fob_change').where('fob_id', '=', fobId).selectAll().orderBy('id').execute();
+// Oldest first, with the username of whoever made each change (null for moderators or deleted users)
+export async function getFobChanges(fobId: string) : Promise<FobChangeWithUsername[]> {
+  return db.selectFrom('fob_change')
+    .leftJoin('user', 'user.id', 'fob_change.user_id')
+    .where('fob_change.fob_id', '=', fobId)
+    .selectAll('fob_change')
+    .select('user.username')
+    .orderBy('fob_change.id')
+    .execute();
 }
 
 export function deleteFob(id: string, userId: string) : Promise<Fob | undefined> {

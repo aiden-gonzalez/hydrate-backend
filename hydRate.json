@@ -2122,6 +2122,7 @@
                     "id",
                     "fob_id",
                     "user_id",
+                    "username",
                     "details",
                     "changed_at"
                 ],
@@ -2137,6 +2138,11 @@
                     "user_id": {
                         "description": "ID of the user who made the change, or \"moderator\" for changes made by moderators",
                         "type": "string"
+                    },
+                    "username": {
+                        "description": "Username of the user who made the change. Null for moderators, or if the user has deleted their account.",
+                        "type": "string",
+                        "nullable": true
                     },
                     "details": {
                         "description": "What changed",
