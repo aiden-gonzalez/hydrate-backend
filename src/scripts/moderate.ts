@@ -2,6 +2,7 @@ import 'dotenv/config';
 import * as db from "../db/queries";
 import {deletePictureObjects} from "../utils/aws";
 import {db as kysely} from "../db/database";
+import {MODERATOR_USER_ID} from "../utils/constants";
 
 // Command line moderation tool for reviewing reports. Run with NODE_ENV set to the target environment:
 //   NODE_ENV=cloud npm run moderate -- list
@@ -70,7 +71,7 @@ async function run(command: string, arg1?: string, arg2?: string) {
     const fob = await db.getFob(requireArg(arg1));
     if (!fob) return console.log("Fob not found");
     await deletePictureObjects(await db.getPicturesForFob(fob.id));
-    await db.deleteFob(fob.id);
+    await db.deleteFob(fob.id, MODERATOR_USER_ID);
     await db.resolveReportsForContent("fob", fob.id);
     return console.log(`Deleted fob ${fob.id}`);
   }

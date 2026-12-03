@@ -24,6 +24,8 @@ import {
   updateFob,
   renameFob,
   fobPermissionCheck,
+  deleteFob,
+  getFobChanges,
   getFobRatings,
   addFobRating,
   getFobRating,
@@ -54,6 +56,8 @@ describe("FOBS: CRUD of all kinds", () => {
   const getFobFuncs = [authenticateRequest, attachFobToReq, returnFob];
   const updateFobFuncs = [authenticateRequest, attachFobToReq, updateFob];
   const renameFobFuncs = [authenticateRequest, attachFobToReq, fobPermissionCheck, renameFob];
+  const deleteFobFuncs = [authenticateRequest, attachFobToReq, fobPermissionCheck, deleteFob];
+  const getFobChangesFuncs = [authenticateRequest, attachFobToReq, getFobChanges];
   const getFobRatingsFuncs = [authenticateRequest, attachFobToReq, getFobRatings];
   const addFobRatingFuncs = [authenticateRequest, attachFobToReq, addFobRating];
   const getFobRatingFuncs = [authenticateRequest, attachFobToReq, getFobRating];
@@ -845,6 +849,90 @@ describe("FOBS: CRUD of all kinds", () => {
     // Only the creations should be recorded
     expect((await db.getFobChanges(id)).map((change) => change.details.action)).to.deep.equal(["create"]);
     expect((await db.getFobChanges(createdFobs[3].id)).map((change) => change.details.action)).to.deep.equal(["create"]);
+  });
+
+  it ("records a change when a fob is deleted, and keeps its history", async () => {
+    const user : IUser = await db.createUser(await getUser());
+    const req = getAuthedReqMockForUser(user);
+    const res = getResMock();
+
+    // Create fobs, and rename one so it has some history
+    const createdFobs = await createFobs(user);
+    await db.renameFob(createdFobs[0].id, "New name", user.id);
+
+    // Delete fob
+    req.params = {
+      id: createdFobs[0].id
+    };
+    await simulateRouter(req, res, deleteFobFuncs);
+    expect(res.sentStatus).to.equal(constants.HTTP_OK);
+    expect(await db.getFob(createdFobs[0].id)).to.be.undefined;
+
+    // History should have survived the delete, ending with a snapshot of the deleted fob
+    const changes = await db.getFobChanges(createdFobs[0].id);
+    expect(changes.map((change) => change.details.action)).to.deep.equal(["create", "rename", "delete"]);
+    expect(changes[2].user_id).to.equal(user.id);
+    expect(changes[2].details).to.deep.equal({
+      action: "delete",
+      name: "New name",
+      location: createdFobs[0].location,
+      info: createdFobs[0].info
+    });
+  });
+
+  it ("can't get fob changes without authentication", async () => {
+    const req = getReqMock();
+    const res = getResMock();
+
+    // Create fobs
+    const createdFobs = await createFobs();
+
+    // Try to get changes
+    req.params = {
+      id: createdFobs[0].id
+    };
+    await simulateRouter(req, res, getFobChangesFuncs);
+
+    // Should have failed with unauthorized
+    expect(res.sentStatus).to.equal(constants.HTTP_UNAUTHORIZED);
+  });
+
+  it ("can't get changes for a fob that doesn't exist", async () => {
+    const user : IUser = await db.createUser(await getUser());
+    const req = getAuthedReqMockForUser(user);
+    const res = getResMock();
+
+    // Try to get changes
+    req.params = {
+      id: generateFountainId()
+    };
+    await simulateRouter(req, res, getFobChangesFuncs);
+
+    // Should have failed with not found
+    expect(res.sentStatus).to.equal(constants.HTTP_NOT_FOUND);
+  });
+
+  it ("gets fob changes, oldest first", async () => {
+    const creator : IUser = await db.createUser(await getUser());
+    const viewer : IUser = await db.createUser(await getUser("viewer", "viewer@example.com"));
+    const req = getAuthedReqMockForUser(viewer);
+    const res = getResMock();
+
+    // Create fobs and change one
+    const createdFobs = await createFobs(creator);
+    await db.updateFob(createdFobs[0].id, createdFobs[1].info, creator.id);
+    await db.renameFob(createdFobs[0].id, "New name", creator.id);
+
+    // Get changes as another user
+    req.params = {
+      id: createdFobs[0].id
+    };
+    await simulateRouter(req, res, getFobChangesFuncs);
+
+    // Should have succeeded
+    expect(res.sentStatus).to.equal(constants.HTTP_OK);
+    expect(res.message).to.deep.equal(await db.getFobChanges(createdFobs[0].id));
+    expect(res.message.map((change) => change.details.action)).to.deep.equal(["create", "update_info", "rename"]);
   });
 
   // TODO add picture tests

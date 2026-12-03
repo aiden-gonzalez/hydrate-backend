@@ -4,6 +4,11 @@
  */
 
 
+/** OneOf type helpers */
+type Without<T, U> = { [P in Exclude<keyof T, keyof U>]?: never };
+type XOR<T, U> = (T | U) extends object ? (Without<T, U> & U) | (Without<U, T> & T) : T | U;
+type OneOf<T extends any[]> = T extends [infer Only] ? Only : T extends [infer A, infer B, ...infer Rest] ? OneOf<[XOR<A, B>, ...Rest]> : never;
+
 export interface paths {
   "/api/signup": {
     /** Create new user account */
@@ -768,6 +773,39 @@ export interface paths {
       };
     };
   };
+  "/api/fobs/{id}/changes": {
+    /** Get the change history of a Fob */
+    get: {
+      parameters: {
+        path: {
+          /** @description ID of the Fob */
+          id: string;
+        };
+      };
+      responses: {
+        /** @description History of changes to the Fob, oldest first */
+        200: {
+          content: {
+            "application/json": components["schemas"]["FobChange"][];
+          };
+        };
+        /** @description Invalid auth */
+        401: {
+          content: never;
+        };
+        /** @description Fob not found */
+        404: {
+          content: never;
+        };
+      };
+    };
+    parameters: {
+      path: {
+        /** @description ID of the Fob */
+        id: string;
+      };
+    };
+  };
   "/api/fobs/{id}/details": {
     /** Get detailed information about a Fob */
     get: {
@@ -1393,6 +1431,41 @@ export interface components {
     FobName: {
       /** @description Name of the Fob */
       name: string;
+    };
+    /** @description A recorded change to a Fob */
+    FobChange: {
+      /** @description ID of the change */
+      id: number;
+      /** @description ID of the Fob that changed */
+      fob_id: string;
+      /** @description ID of the user who made the change, or "moderator" for changes made by moderators */
+      user_id: string;
+      /** @description What changed */
+      details: OneOf<[{
+        /** @enum {string} */
+        action: "create";
+        name: string;
+        location: components["schemas"]["Location"];
+        info: components["schemas"]["FountainInfo"] | components["schemas"]["BathroomInfo"];
+      }, {
+        /** @enum {string} */
+        action: "update_info";
+        from: components["schemas"]["FountainInfo"] | components["schemas"]["BathroomInfo"];
+        to: components["schemas"]["FountainInfo"] | components["schemas"]["BathroomInfo"];
+      }, {
+        /** @enum {string} */
+        action: "rename";
+        from: string;
+        to: string;
+      }, {
+        /** @enum {string} */
+        action: "delete";
+        name: string;
+        location: components["schemas"]["Location"];
+        info: components["schemas"]["FountainInfo"] | components["schemas"]["BathroomInfo"];
+      }]>;
+      /** @description When the change was made.  Unix epoch milliseconds. */
+      changed_at: number;
     };
     /**
      * @description Information necessary to create a Fob

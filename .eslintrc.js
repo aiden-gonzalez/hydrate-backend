@@ -4,7 +4,7 @@ module.exports = {
     "es2021": true,
     "node": true
   },
-  "ignorePatterns": ["/dist"],
+  "ignorePatterns": ["/dist", "/schema.d.ts"],
   "extends": [
     "eslint:recommended",
     "plugin:@typescript-eslint/recommended"

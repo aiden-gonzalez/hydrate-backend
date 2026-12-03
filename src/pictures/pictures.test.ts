@@ -155,8 +155,7 @@ describe("PICTURES: getting and deleting pictures", () => {
     expect(res.sentStatus).to.equal(constants.HTTP_OK);
   });
 
-  // Skip this because it involves S3
-  it.skip("successfully deletes a picture while authenticated", async () => {
+  it("successfully deletes a picture while authenticated", async () => {
     const user = await getUser();
     await db.createUser(user);
     await testUtil.createAuthInDb(user.id, "password");
@@ -183,5 +182,28 @@ describe("PICTURES: getting and deleting pictures", () => {
     // Picture should not exist
     const picture = await db.getPictureById(createdPictures[0].id);
     expect(picture).to.be.undefined;
+  });
+
+  it("can't delete another user's picture", async () => {
+    const owner = await db.createUser(await getUser());
+    const otherUser = await db.createUser(await getUser("other", "other@example.com"));
+    const req = getAuthedReqMockForUser(otherUser);
+    const res = getResMock();
+
+    // Create fobs and pictures as the owner
+    const createdFobs = await createFobs(owner);
+    const createdPictures = await createPictures(createdFobs[0].id, owner.id);
+
+    // Set up request
+    req.params = {
+      id: createdPictures[0].id
+    };
+
+    // Try to delete picture as the other user
+    await simulateRouter(req, res, deletePictureFuncs);
+
+    // Should have failed with forbidden, and kept the picture
+    expect(res.sentStatus).to.equal(constants.HTTP_FORBIDDEN);
+    expect(await db.getPictureById(createdPictures[0].id)).to.not.be.undefined;
   });
 });

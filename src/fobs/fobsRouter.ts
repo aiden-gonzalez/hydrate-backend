@@ -40,6 +40,13 @@ fobsRouter.put('/:id/name',
   fobsController.renameFob // rename fob
 ); // Rename fob
 
+// fobs/:id/changes
+fobsRouter.get('/:id/changes',
+  authenticateRequest, // authenticate request
+  fobsController.attachFobToReq, // attach fob to request
+  fobsController.getFobChanges // get fob change history
+); // Get fob change history
+
 // fobs/:id/details
 fobsRouter.get('/:id/details',
   authenticateRequest, // authenticate request

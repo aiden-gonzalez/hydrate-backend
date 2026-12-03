@@ -146,8 +146,20 @@ export async function getFobChanges(fobId: string) : Promise<FobChange[]> {
   return db.selectFrom('fob_change').where('fob_id', '=', fobId).selectAll().orderBy('id').execute();
 }
 
-export function deleteFob(id: string) : Promise<Fob | undefined> {
-  return db.deleteFrom('fob').where('id', '=', id).returningAll().executeTakeFirst();
+export function deleteFob(id: string, userId: string) : Promise<Fob | undefined> {
+  return db.transaction().execute(async (trx) => {
+    const deletedFob = await trx.deleteFrom('fob').where('id', '=', id).returningAll().executeTakeFirst();
+    if (deletedFob !== undefined) {
+      // Keep a snapshot, since the fob itself is gone
+      await recordFobChange(trx, id, userId, {
+        action: "delete",
+        name: deletedFob.name,
+        location: deletedFob.location,
+        info: deletedFob.info
+      });
+    }
+    return deletedFob;
+  });
 }
 
 // RATINGS

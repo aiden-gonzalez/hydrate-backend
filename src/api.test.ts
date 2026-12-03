@@ -28,6 +28,7 @@ describe("API: end to end requests through the express app", () => {
   beforeEach(async () => {
     await testDb.deleteFrom('user').execute();
     await testDb.deleteFrom('fob').execute();
+    await testDb.deleteFrom('fob_change').execute();
   });
 
   after(async () => {
@@ -105,6 +106,49 @@ describe("API: end to end requests through the express app", () => {
       .set(constants.HTTP_AUTHORIZATION_HEADER, tokenFor(owner));
     expect(deleted.status).to.equal(constants.HTTP_OK);
     expect(await db.getFob(fob.id)).to.equal(undefined);
+  });
+
+  it("records fob history through create, update, rename and delete", async () => {
+    const owner = await createUser("owner", "owner@example.com");
+    const viewer = await createUser("viewer", "viewer@example.com");
+    const fountain = getFountain(owner.id);
+
+    const created = await request(app)
+      .post("/api/fobs")
+      .set(constants.HTTP_AUTHORIZATION_HEADER, tokenFor(owner))
+      .send({type: "fountain", name: fountain.name, location: fountain.location, info: {bottle_filler: false}});
+    expect(created.status).to.equal(constants.HTTP_CREATED);
+    const fobId = created.body.id;
+
+    expect((await request(app)
+      .put(`/api/fobs/${fobId}`)
+      .set(constants.HTTP_AUTHORIZATION_HEADER, tokenFor(viewer))
+      .send({bottle_filler: true})).status).to.equal(constants.HTTP_OK);
+    expect((await request(app)
+      .put(`/api/fobs/${fobId}/name`)
+      .set(constants.HTTP_AUTHORIZATION_HEADER, tokenFor(owner))
+      .send({name: "New name"})).status).to.equal(constants.HTTP_OK);
+
+    // Response is checked against the FobChange schema by the validator
+    const changes = await request(app)
+      .get(`/api/fobs/${fobId}/changes`)
+      .set(constants.HTTP_AUTHORIZATION_HEADER, tokenFor(viewer));
+    expect(changes.status).to.equal(constants.HTTP_OK);
+    expect(changes.body.map((change) => [change.details.action, change.user_id])).to.deep.equal([
+      ["create", owner.id],
+      ["update_info", viewer.id],
+      ["rename", owner.id]
+    ]);
+
+    // Deleting is recorded too, though the endpoint is gone with the fob
+    expect((await request(app)
+      .delete(`/api/fobs/${fobId}`)
+      .set(constants.HTTP_AUTHORIZATION_HEADER, tokenFor(owner))).status).to.equal(constants.HTTP_OK);
+    expect((await request(app)
+      .get(`/api/fobs/${fobId}/changes`)
+      .set(constants.HTTP_AUTHORIZATION_HEADER, tokenFor(owner))).status).to.equal(constants.HTTP_NOT_FOUND);
+    expect((await db.getFobChanges(fobId)).map((change) => change.details.action))
+      .to.deep.equal(["create", "update_info", "rename", "delete"]);
   });
 
   it("does not expose other users' email addresses in fob details", async () => {

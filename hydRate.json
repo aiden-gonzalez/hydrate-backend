@@ -1060,6 +1060,48 @@
                 }
             ]
         },
+        "/api/fobs/{id}/changes": {
+            "get": {
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/FobChange"
+                                    }
+                                }
+                            }
+                        },
+                        "description": "History of changes to the Fob, oldest first"
+                    },
+                    "401": {
+                        "description": "Invalid auth"
+                    },
+                    "404": {
+                        "description": "Fob not found"
+                    }
+                },
+                "security": [
+                    {
+                        "Access_Token": []
+                    }
+                ],
+                "summary": "Get the change history of a Fob"
+            },
+            "parameters": [
+                {
+                    "name": "id",
+                    "description": "ID of the Fob",
+                    "schema": {
+                        "type": "string"
+                    },
+                    "in": "path",
+                    "required": true
+                }
+            ]
+        },
         "/api/fobs/{id}/details": {
             "summary": "Retrieve detailed information about a Fob, including all pictures and ratings",
             "get": {
@@ -2071,6 +2113,172 @@
                 },
                 "example": {
                     "name": "Library 2nd floor fountain"
+                }
+            },
+            "FobChange": {
+                "description": "A recorded change to a Fob",
+                "type": "object",
+                "required": [
+                    "id",
+                    "fob_id",
+                    "user_id",
+                    "details",
+                    "changed_at"
+                ],
+                "properties": {
+                    "id": {
+                        "description": "ID of the change",
+                        "type": "integer"
+                    },
+                    "fob_id": {
+                        "description": "ID of the Fob that changed",
+                        "type": "string"
+                    },
+                    "user_id": {
+                        "description": "ID of the user who made the change, or \"moderator\" for changes made by moderators",
+                        "type": "string"
+                    },
+                    "details": {
+                        "description": "What changed",
+                        "oneOf": [
+                            {
+                                "description": "Fob was created",
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                    "action",
+                                    "name",
+                                    "location",
+                                    "info"
+                                ],
+                                "properties": {
+                                    "action": {
+                                        "type": "string",
+                                        "enum": [
+                                            "create"
+                                        ]
+                                    },
+                                    "name": {
+                                        "type": "string"
+                                    },
+                                    "location": {
+                                        "$ref": "#/components/schemas/Location"
+                                    },
+                                    "info": {
+                                        "oneOf": [
+                                            {
+                                                "$ref": "#/components/schemas/FountainInfo"
+                                            },
+                                            {
+                                                "$ref": "#/components/schemas/BathroomInfo"
+                                            }
+                                        ]
+                                    }
+                                }
+                            },
+                            {
+                                "description": "Fob info was updated",
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                    "action",
+                                    "from",
+                                    "to"
+                                ],
+                                "properties": {
+                                    "action": {
+                                        "type": "string",
+                                        "enum": [
+                                            "update_info"
+                                        ]
+                                    },
+                                    "from": {
+                                        "oneOf": [
+                                            {
+                                                "$ref": "#/components/schemas/FountainInfo"
+                                            },
+                                            {
+                                                "$ref": "#/components/schemas/BathroomInfo"
+                                            }
+                                        ]
+                                    },
+                                    "to": {
+                                        "oneOf": [
+                                            {
+                                                "$ref": "#/components/schemas/FountainInfo"
+                                            },
+                                            {
+                                                "$ref": "#/components/schemas/BathroomInfo"
+                                            }
+                                        ]
+                                    }
+                                }
+                            },
+                            {
+                                "description": "Fob was renamed",
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                    "action",
+                                    "from",
+                                    "to"
+                                ],
+                                "properties": {
+                                    "action": {
+                                        "type": "string",
+                                        "enum": [
+                                            "rename"
+                                        ]
+                                    },
+                                    "from": {
+                                        "type": "string"
+                                    },
+                                    "to": {
+                                        "type": "string"
+                                    }
+                                }
+                            },
+                            {
+                                "description": "Fob was deleted",
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                    "action",
+                                    "name",
+                                    "location",
+                                    "info"
+                                ],
+                                "properties": {
+                                    "action": {
+                                        "type": "string",
+                                        "enum": [
+                                            "delete"
+                                        ]
+                                    },
+                                    "name": {
+                                        "type": "string"
+                                    },
+                                    "location": {
+                                        "$ref": "#/components/schemas/Location"
+                                    },
+                                    "info": {
+                                        "oneOf": [
+                                            {
+                                                "$ref": "#/components/schemas/FountainInfo"
+                                            },
+                                            {
+                                                "$ref": "#/components/schemas/BathroomInfo"
+                                            }
+                                        ]
+                                    }
+                                }
+                            }
+                        ]
+                    },
+                    "changed_at": {
+                        "description": "When the change was made.  Unix epoch milliseconds.",
+                        "type": "integer"
+                    }
                 }
             },
             "FobCreationDetails": {
