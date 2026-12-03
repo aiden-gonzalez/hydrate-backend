@@ -22,6 +22,7 @@ export type IRatingDetails = IFountainRatingDetails | IBathroomRatingDetails;
 export type IRatingWithDetails = components["schemas"]["RatingWithDetails"];
 export type IFobCreationDetails = components["schemas"]["FobCreationDetails"];
 export type IFobWithDetails = components["schemas"]["FobWithDetails"];
+export type IFobName = components["schemas"]["FobName"];
 export type IFobQueryParams =  paths["/api/fobs"]["get"]["parameters"]["query"];
 
 export function isFountain(fob: IFob) {

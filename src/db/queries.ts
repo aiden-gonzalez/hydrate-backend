@@ -102,6 +102,11 @@ export function updateFob(id: string, updateWith: IFobInfo) : Promise<Fob> {
   return parseTimestampsPromise(db.updateTable('fob').set(update).where('id', '=', id).returningAll().executeTakeFirst());
 }
 
+export function renameFob(id: string, name: string) : Promise<Fob> {
+  // TODO also add entry to fob change table to record this
+  return parseTimestampsPromise(db.updateTable('fob').set({name}).where('id', '=', id).returningAll().executeTakeFirst());
+}
+
 export function deleteFob(id: string) : Promise<Fob> {
   return db.deleteFrom('fob').where('id', '=', id).returningAll().executeTakeFirst();
 }

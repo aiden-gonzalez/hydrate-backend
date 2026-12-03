@@ -2,6 +2,7 @@ import {
   FobType,
   IFobCreationDetails,
   IFobInfo,
+  IFobName,
   IFobQueryParams,
   IFobWithDetails,
   IRating,
@@ -19,6 +20,7 @@ import {
   HTTP_OK,
   FOUNTAIN_ID_PREFIX,
   HTTP_NOT_FOUND,
+  FOB_NAME_MAX_LENGTH,
   S3_UPLOAD_URL_EXPIRATION
 } from "../utils/constants";
 import {
@@ -163,6 +165,22 @@ export async function updateFob(req, res) {
   // Update fob
   try {
     const fob = await db.updateFob(req.fob.id, fobUpdate);
+    res.status(HTTP_OK).json(fob);
+  } catch (error) {
+    res.status(HTTP_INTERNAL_ERROR).send(error);
+  }
+}
+
+export async function renameFob(req, res) {
+  // Get new name (the spec checks this too, but trim so whitespace-only names are rejected)
+  const name = (req.body as IFobName)?.name;
+  if (typeof name !== "string" || name.trim().length === 0 || name.length > FOB_NAME_MAX_LENGTH) {
+    return res.status(HTTP_BAD_REQUEST).send(`Name must be 1-${FOB_NAME_MAX_LENGTH} characters`);
+  }
+
+  // Rename fob
+  try {
+    const fob = await db.renameFob(req.fob.id, name.trim());
     res.status(HTTP_OK).json(fob);
   } catch (error) {
     res.status(HTTP_INTERNAL_ERROR).send(error);

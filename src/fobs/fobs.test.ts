@@ -10,7 +10,8 @@ import {
   getUser,
   removeAverageRating,
   removeAverageRatingArray,
-  simulateRouter
+  simulateRouter,
+  sleep
 } from "../testHelper.test";
 import {expect} from "chai";
 import * as constants from "../utils/constants";
@@ -21,6 +22,8 @@ import {
   createFob,
   returnFob,
   updateFob,
+  renameFob,
+  fobPermissionCheck,
   getFobRatings,
   addFobRating,
   getFobRating,
@@ -50,6 +53,7 @@ describe("FOBS: CRUD of all kinds", () => {
   const createFobFuncs = [authenticateRequest, createFob];
   const getFobFuncs = [authenticateRequest, attachFobToReq, returnFob];
   const updateFobFuncs = [authenticateRequest, attachFobToReq, updateFob];
+  const renameFobFuncs = [authenticateRequest, attachFobToReq, fobPermissionCheck, renameFob];
   const getFobRatingsFuncs = [authenticateRequest, attachFobToReq, getFobRatings];
   const addFobRatingFuncs = [authenticateRequest, attachFobToReq, addFobRating];
   const getFobRatingFuncs = [authenticateRequest, attachFobToReq, getFobRating];
@@ -544,11 +548,15 @@ describe("FOBS: CRUD of all kinds", () => {
     };
     req.body = createdFobs[0].info;
 
+    // Wait so the update lands on a later millisecond than creation
+    await sleep(5);
+
     // Try to update fountain
     await simulateRouter(req, res, updateFobFuncs);
 
-    // Should have succeeded
+    // Should have succeeded and bumped updated_at
     expect(res.sentStatus).to.equal(constants.HTTP_OK);
+    expect(res.message.updated_at).to.be.greaterThan(createdFobs[0].updated_at);
     // Copy new updated at
     createdFobs[0].updated_at = res.message.updated_at;
     expect(createdFobs[0]).to.deep.equal(res.message);
@@ -598,6 +606,126 @@ describe("FOBS: CRUD of all kinds", () => {
       }
       expect(error?.message).to.include("fob_info_matches_type");
     }
+  });
+
+  it ("can't rename a fob without authentication", async () => {
+    const req = getReqMock();
+    const res = getResMock();
+
+    // Create fobs
+    const createdFobs = await createFobs();
+
+    // Specify new name in request
+    req.params = {
+      id: createdFobs[0].id
+    };
+    req.body = {
+      name: "New name"
+    };
+
+    // Try to rename fob
+    await simulateRouter(req, res, renameFobFuncs);
+
+    // Should have failed with unauthorized
+    expect(res.sentStatus).to.equal(constants.HTTP_UNAUTHORIZED);
+  });
+
+  it ("can't rename a fob created by another user", async () => {
+    const user : IUser = await db.createUser(await getUser());
+    const req = getAuthedReqMockForUser(user);
+    const res = getResMock();
+
+    // Create fobs as a different user
+    const otherUser : IUser = await db.createUser(await getUser("other", "other@example.com"));
+    const createdFobs = await createFobs(otherUser);
+
+    // Specify new name in request
+    req.params = {
+      id: createdFobs[0].id
+    };
+    req.body = {
+      name: "New name"
+    };
+
+    // Try to rename fob
+    await simulateRouter(req, res, renameFobFuncs);
+
+    // Should have failed with forbidden, and kept the old name
+    expect(res.sentStatus).to.equal(constants.HTTP_FORBIDDEN);
+    expect((await db.getFob(createdFobs[0].id)).name).to.equal(createdFobs[0].name);
+  });
+
+  it ("can't rename a fob that doesn't exist", async () => {
+    const user : IUser = await db.createUser(await getUser());
+    const req = getAuthedReqMockForUser(user);
+    const res = getResMock();
+
+    // Specify a fob that doesn't exist
+    req.params = {
+      id: generateFountainId()
+    };
+    req.body = {
+      name: "New name"
+    };
+
+    // Try to rename fob
+    await simulateRouter(req, res, renameFobFuncs);
+
+    // Should have failed with not found
+    expect(res.sentStatus).to.equal(constants.HTTP_NOT_FOUND);
+  });
+
+  it ("can't rename a fob to a blank name", async () => {
+    const user : IUser = await db.createUser(await getUser());
+    const req = getAuthedReqMockForUser(user);
+    const res = getResMock();
+
+    // Create fobs
+    const createdFobs = await createFobs(user);
+
+    // Specify blank name in request
+    req.params = {
+      id: createdFobs[0].id
+    };
+    req.body = {
+      name: "   "
+    };
+
+    // Try to rename fob
+    await simulateRouter(req, res, renameFobFuncs);
+
+    // Should have failed with bad request
+    expect(res.sentStatus).to.equal(constants.HTTP_BAD_REQUEST);
+  });
+
+  it ("renames a fob created by the requesting user", async () => {
+    const user : IUser = await db.createUser(await getUser());
+    const req = getAuthedReqMockForUser(user);
+    const res = getResMock();
+
+    // Create fobs
+    const createdFobs = await createFobs(user);
+
+    // Specify new name in request (surrounding whitespace should be trimmed)
+    req.params = {
+      id: createdFobs[0].id
+    };
+    req.body = {
+      name: "  New name  "
+    };
+
+    // Wait so the rename lands on a later millisecond than creation
+    await sleep(5);
+
+    // Try to rename fob
+    await simulateRouter(req, res, renameFobFuncs);
+
+    // Should have succeeded and bumped updated_at, and only changed the name
+    expect(res.sentStatus).to.equal(constants.HTTP_OK);
+    expect(res.message.updated_at).to.be.greaterThan(createdFobs[0].updated_at);
+    createdFobs[0].name = "New name";
+    createdFobs[0].updated_at = res.message.updated_at;
+    expect(res.message).to.deep.equal(createdFobs[0]);
   });
 
   // TODO add picture tests

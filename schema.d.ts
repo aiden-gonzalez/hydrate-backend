@@ -721,6 +721,53 @@ export interface paths {
       };
     };
   };
+  "/api/fobs/{id}/name": {
+    /** Rename a Fob (creator only) */
+    put: {
+      parameters: {
+        path: {
+          /** @description ID of the Fob */
+          id: string;
+        };
+      };
+      /** @description New name for the Fob */
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["FobName"];
+        };
+      };
+      responses: {
+        /** @description Fob successfully renamed */
+        200: {
+          content: {
+            "application/json": components["schemas"]["Fob"];
+          };
+        };
+        /** @description Bad request */
+        400: {
+          content: never;
+        };
+        /** @description Invalid auth */
+        401: {
+          content: never;
+        };
+        /** @description Only the creator of a Fob may rename it */
+        403: {
+          content: never;
+        };
+        /** @description Fob not found */
+        404: {
+          content: never;
+        };
+      };
+    };
+    parameters: {
+      path: {
+        /** @description ID of the Fob */
+        id: string;
+      };
+    };
+  };
   "/api/fobs/{id}/details": {
     /** Get detailed information about a Fob */
     get: {
@@ -1336,6 +1383,16 @@ export interface components {
       ratings: components["schemas"]["Rating"][];
       /** @description Pictures created by user */
       pictures: components["schemas"]["Picture"][];
+    };
+    /**
+     * @description New name for a Fob
+     * @example {
+     *   "name": "Library 2nd floor fountain"
+     * }
+     */
+    FobName: {
+      /** @description Name of the Fob */
+      name: string;
     };
     /**
      * @description Information necessary to create a Fob

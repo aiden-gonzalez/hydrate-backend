@@ -64,6 +64,9 @@ export const RATE_LIMIT_GENERAL = 600; // all other requests per window
 // Maximum number of fobs returned by one search
 export const FOB_QUERY_LIMIT = 500;
 
+// Matches maxLength of fob names in the API spec
+export const FOB_NAME_MAX_LENGTH = 100;
+
 // Moderation
 // Pictures are automatically hidden once this many different users have reported them
 export const REPORT_HIDE_PICTURE_THRESHOLD = 3;
