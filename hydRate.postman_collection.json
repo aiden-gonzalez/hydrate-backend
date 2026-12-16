@@ -6730,7 +6730,7 @@
 									"pm.collectionVariables.set(\"latitude\", utils.generateRandomLatitude());\r",
 									"pm.collectionVariables.set(\"longitude\", utils.generateRandomLongitude());\r",
 									"pm.collectionVariables.set(\"gender\", utils.generateRandomGender());\r",
-									"pm.collectionVariables.set(\"sanitary_products\", utils.generateRandomBoolean());\r",
+									"pm.collectionVariables.set(\"period_products\", utils.generateRandomBoolean());\r",
 									"pm.collectionVariables.set(\"baby_changer\", utils.generateRandomBoolean());\r",
 									""
 								],
@@ -6793,7 +6793,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"name\": \"{{fobName}}\",\n  \"type\": \"bathroom\",\n  \"location\": {\n    \"latitude\": {{latitude}},\n    \"longitude\": {{longitude}}\n  },\n  \"info\": {\n    \"gender\": \"{{gender}}\",\n    \"sanitary_products\": {{sanitary_products}},\n    \"baby_changer\": {{baby_changer}}\n  }\n}",
+							"raw": "{\n  \"name\": \"{{fobName}}\",\n  \"type\": \"bathroom\",\n  \"location\": {\n    \"latitude\": {{latitude}},\n    \"longitude\": {{longitude}}\n  },\n  \"info\": {\n    \"gender\": \"{{gender}}\",\n    \"period_products\": {{period_products}},\n    \"baby_changer\": {{baby_changer}}\n  }\n}",
 							"options": {
 								"raw": {
 									"headerFamily": "json",
@@ -9459,8 +9459,8 @@
 			"type": "string"
 		},
 		{
-			"key": "sanitary_products",
-			"value": "random_sanitary_products",
+			"key": "period_products",
+			"value": "random_period_products",
 			"type": "string"
 		},
 		{

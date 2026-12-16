@@ -57,7 +57,7 @@ describe("PICTURES: getting and deleting pictures", () => {
       info: {
         gender: "female",
         baby_changer: true,
-        sanitary_products: false
+        period_products: false
       }
     };
 

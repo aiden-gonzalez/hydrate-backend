@@ -106,7 +106,7 @@ export async function getFobs(req, res) {
     bottle_filler: req.query?.bottle_filler,
     gender: req.query?.gender,
     baby_changer: req.query?.baby_changer,
-    sanitary_products: req.query?.sanitary_products
+    period_products: req.query?.period_products
   } as IFobQueryParams;
 
   // Execute query

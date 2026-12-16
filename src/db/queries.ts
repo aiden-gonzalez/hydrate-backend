@@ -98,7 +98,7 @@ export function findFobs(params : IFobQueryParams = {}) : Promise<Fob[]> {
     bottle_filler: params.bottle_filler,
     gender: params.gender,
     baby_changer: params.baby_changer,
-    sanitary_products: params.sanitary_products
+    period_products: params.period_products
   };
   const infoFilter = Object.fromEntries(Object.entries(infoFilters).filter(([, value]) => value !== undefined));
   if (Object.keys(infoFilter).length > 0) {

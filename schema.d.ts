@@ -61,8 +61,8 @@ export interface paths {
           gender?: "male" | "female" | "all-gender";
           /** @description Filter bathrooms to those with (true) or without (false) a baby changer. Excludes fountains. */
           baby_changer?: boolean;
-          /** @description Filter bathrooms to those with (true) or without (false) sanitary products. Excludes fountains. */
-          sanitary_products?: boolean;
+          /** @description Filter bathrooms to those with (true) or without (false) period products. Excludes fountains. */
+          period_products?: boolean;
         };
       };
       responses: {
@@ -1198,15 +1198,15 @@ export interface components {
     /**
      * @example {
      *   "gender": "some text",
-     *   "sanitary_products": true,
+     *   "period_products": true,
      *   "baby_changer": true
      * }
      */
     BathroomInfo: {
       /** @description Gender/sex of bathroom */
       gender: string;
-      /** @description Whether or not bathroom has sanitary products available (such as tampons and pads) */
-      sanitary_products: boolean;
+      /** @description Whether or not the bathroom has period products available (such as tampons and pads) */
+      period_products: boolean;
       /** @description Whether or not bathroom has a baby changer available */
       baby_changer: boolean;
     };
